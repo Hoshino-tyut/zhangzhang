@@ -10,6 +10,7 @@ import { minify } from 'terser';
 import git from 'git-rev-sync';
 
 import packageFile from './package.json';
+import { APP_DISPLAY_NAME } from './src/consts/branding';
 import contributorsFile from './contributors.json';
 import thirdPartyLicenseFile from './third-party-dependencies.json';
 
@@ -120,6 +121,10 @@ export default defineConfig(() => {
             __EZBOOKKEEPING_THIRD_PARTY_LICENSES__: JSON.stringify(thirdPartyLicenseFile)
         },
         plugins: [
+            {
+                name: 'app-display-name',
+                transformIndexHtml: html => html.replaceAll('%APP_DISPLAY_NAME%', APP_DISPLAY_NAME)
+            },
             vue({
                 template: {
                     compilerOptions: {
@@ -157,8 +162,8 @@ export default defineConfig(() => {
                 injectRegister: false,
                 manifestFilename: 'manifest.json',
                 manifest: {
-                    name: 'ezBookkeeping',
-                    short_name: 'ezBookkeeping',
+                    name: APP_DISPLAY_NAME,
+                    short_name: APP_DISPLAY_NAME,
                     description: 'An open source, powerful, self-hosted personal finance app that is easy to use.',
                     theme_color: '#C67E48',
                     background_color: '#F6F7F8',

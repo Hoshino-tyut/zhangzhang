@@ -2,6 +2,18 @@
     <f7-page>
         <f7-navbar :title="tt('Settings')" :back-link="tt('Back')"></f7-navbar>
 
+        <fieldset class="receipt-palette-picker">
+            <legend>{{ tt('Receipt Palette') }}</legend>
+            <div class="receipt-palette-choices">
+                <label v-for="palette in RECEIPT_PALETTES" :key="palette">
+                    <input type="radio" name="receipt-palette" :value="palette" v-model="receiptPalette" />
+                    <span class="receipt-palette-card" :data-palette="palette">
+                        <i aria-hidden="true"></i><span>{{ tt(receiptPaletteLabels[palette]) }}</span>
+                    </span>
+                </label>
+            </div>
+        </fieldset>
+
         <f7-block-title class="margin-top">{{ currentNickName }}</f7-block-title>
         <f7-list strong inset dividers>
             <f7-list-item :title="tt('User Profile')" link="/user/profile"></f7-list-item>
@@ -111,6 +123,7 @@ import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useExchangeRatesStore } from '@/stores/exchangeRates.ts';
 
+import { RECEIPT_PALETTES, normalizeReceiptPalette, type ReceiptPalette } from '@/core/setting.ts';
 import { findNameByValue } from '@/lib/common.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
 import { getClientDisplayVersion, getDesktopVersionPath } from '@/lib/version.ts';
@@ -137,6 +150,14 @@ const showThemePopup = ref<boolean>(false);
 const showTimezonePopup = ref<boolean>(false);
 
 const currentNickName = computed<string>(() => userStore.currentUserNickname || tt('User'));
+
+const receiptPaletteLabels = {
+    linen: 'Receipt Palette Linen', sage: 'Receipt Palette Sage', slate: 'Receipt Palette Slate'
+} as const;
+const receiptPalette = computed<ReceiptPalette>({
+    get: () => normalizeReceiptPalette(settingsStore.appSettings.receiptPalette),
+    set: value => settingsStore.setReceiptPalette(value)
+});
 
 const currentTheme = computed<string>({
     get: () => settingsStore.appSettings.theme,
@@ -223,3 +244,17 @@ function logout(): void {
     });
 }
 </script>
+
+<style scoped>
+.receipt-palette-picker { border: 0; padding: 0; margin: 18px 16px 12px; min-inline-size: 0; }
+.receipt-palette-picker legend { padding: 0; margin-block-end: 8px; font-weight: 650; }
+.receipt-palette-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.receipt-palette-choices label { position: relative; min-width: 0; cursor: pointer; }
+.receipt-palette-choices input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.receipt-palette-card { display: grid; justify-items: center; gap: 5px; padding: 8px 3px; min-height: 52px; text-align: center; font-size: .875rem; border-radius: 12px; border: 1px solid var(--f7-list-item-border-color, #80808049); }
+.receipt-palette-card i { width: 31px; height: 15px; border-radius: 20px; background: linear-gradient(110deg, #684f41 48%, #e6d1bc 52%); }
+.receipt-palette-card[data-palette=sage] i { background: linear-gradient(110deg, #40574c 48%, #c8d5c4 52%); }
+.receipt-palette-card[data-palette=slate] i { background: linear-gradient(110deg, #3c4f63 48%, #cbd7e4 52%); }
+.receipt-palette-choices input:checked + .receipt-palette-card { border-color: var(--f7-theme-color); box-shadow: inset 0 0 0 1px var(--f7-theme-color); }
+.receipt-palette-choices input:focus-visible + .receipt-palette-card { outline: 2px solid var(--f7-theme-color); outline-offset: 3px; }
+</style>

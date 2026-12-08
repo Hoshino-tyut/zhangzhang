@@ -757,7 +757,42 @@ export const useOverviewStore = defineStore('overview', () => {
         });
     }
 
-    function loadCurrentMonthTransactions({ force }: { force: boolean }): Promise<TransactionDailyTotalAmounts> {
+    async function fetchOverviewMonthTransactions(year: number, month: number) {
+        await Promise.all([
+            accountsStore.loadAllAccounts({ force: false }),
+            transactionCategoriesStore.loadAllCategories({ force: false })
+        ]);
+        let accountIds = '';
+        let categoryIds = '';
+
+        if (!isObjectEmpty(settingsStore.appSettings.overviewAccountFilterInHomePage)) {
+            accountIds = getFinalAccountIdsByFilteredAccountIds(accountsStore.allAccountsMap, settingsStore.appSettings.overviewAccountFilterInHomePage);
+        }
+
+        if (!isObjectEmpty(settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage)) {
+            categoryIds = getFinalCategoryIdsByFilteredCategoryIds(transactionCategoriesStore.allTransactionCategoriesMap, settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage);
+        }
+
+        const response = await services.getAllTransactionsByMonth({
+            year,
+            month,
+            type: 0,
+            categoryIds: categoryIds,
+            accountIds: accountIds,
+            tagFilter: settingsStore.appSettings.overviewTransactionTagFilterInHomePage,
+            amountFilter: '',
+            keyword: '',
+            matchMode: KeywordMatchMode.Default.type,
+            mustHavePictures: false,
+            withPictures: false
+        });
+        if (!response.data?.success || !response.data.result) {
+            throw { message: 'Unable to retrieve transaction list' };
+        }
+        return { items: response.data.result.items, accountIds };
+    }
+
+    async function loadCurrentMonthTransactions({ force }: { force: boolean }): Promise<TransactionDailyTotalAmounts> {
         if (transactionDataRange.value.today.startTime !== getTodayFirstUnixTime()) {
             updateTransactionDateRange();
             currentMonthTransactions.value = [];
@@ -773,75 +808,17 @@ export const useOverviewStore = defineStore('overview', () => {
             });
         }
 
-        return new Promise((resolve, reject) => {
-            Promise.all([
-                accountsStore.loadAllAccounts({ force: false }),
-                transactionCategoriesStore.loadAllCategories({ force: false })
-            ]).then(() => {
-                const currentMonth = parseDateTimeFromUnixTime(transactionDataRange.value.thisMonth.startTime);
-                let accountIds = '';
-                let categoryIds = '';
-
-                if (!isObjectEmpty(settingsStore.appSettings.overviewAccountFilterInHomePage)) {
-                    accountIds = getFinalAccountIdsByFilteredAccountIds(accountsStore.allAccountsMap, settingsStore.appSettings.overviewAccountFilterInHomePage);
-                }
-
-                if (!isObjectEmpty(settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage)) {
-                    categoryIds = getFinalCategoryIdsByFilteredCategoryIds(transactionCategoriesStore.allTransactionCategoriesMap, settingsStore.appSettings.overviewTransactionCategoryFilterInHomePage);
-                }
-
-                services.getAllTransactionsByMonth({
-                    year: currentMonth.getGregorianCalendarYear(),
-                    month: currentMonth.getGregorianCalendarMonth(),
-                    type: 0,
-                    categoryIds: categoryIds,
-                    accountIds: accountIds,
-                    tagFilter: settingsStore.appSettings.overviewTransactionTagFilterInHomePage,
-                    amountFilter: '',
-                    keyword: '',
-                    matchMode: KeywordMatchMode.Default.type,
-                    mustHavePictures: false,
-                    withPictures: false
-                }).then(response => {
-                    const data = response.data;
-
-                    if (!data || !data.success || !data.result) {
-                        reject({ message: 'Unable to retrieve transaction list' });
-                        return;
-                    }
-
-                    if (currentMonthTransactionsStateInvalid.value) {
-                        currentMonthTransactionsStateInvalid.value = false;
-                    }
-
-                    if (force && data.result && isEquals(currentMonthTransactions.value, data.result.items)) {
-                        reject({ message: 'Data is up to date', isUpToDate: true });
-                        return;
-                    }
-
-                    currentMonthTransactions.value = data.result.items;
-
-                    const dailyTotalAmounts = transactionsStore.getCurrentMonthTransactionDailyTotalAmounts(currentMonthTransactions.value, accountIds);
-                    currentMonthTransactionInflowOutflowDailyTotalAmounts.value = dailyTotalAmounts.inflowOutflowDailyTotalAmounts;
-                    currentMonthTransactionIncomeExpenseDailyTotalAmounts.value = dailyTotalAmounts.incomeExpenseDailyTotalAmounts;
-
-                    resolve(dailyTotalAmounts);
-                }).catch(error => {
-                    logger.error('failed to retrieve transaction list', error);
-
-                    if (error.response && error.response.data && error.response.data.errorMessage) {
-                        reject({ error: error.response.data });
-                    } else if (!error.processed) {
-                        reject({ message: 'Unable to retrieve transaction list' });
-                    } else {
-                        reject(error);
-                    }
-                });
-            }).catch(error => {
-                logger.error('failed to load accounts or categories', error);
-                reject(error);
-            });
-        });
+        const month = parseDateTimeFromUnixTime(transactionDataRange.value.thisMonth.startTime);
+        const { items, accountIds } = await fetchOverviewMonthTransactions(month.getGregorianCalendarYear(), month.getGregorianCalendarMonth());
+        currentMonthTransactionsStateInvalid.value = false;
+        if (force && isEquals(currentMonthTransactions.value, items)) {
+            throw { message: 'Data is up to date', isUpToDate: true };
+        }
+        currentMonthTransactions.value = items;
+        const totals = transactionsStore.getCurrentMonthTransactionDailyTotalAmounts(items, accountIds);
+        currentMonthTransactionInflowOutflowDailyTotalAmounts.value = totals.inflowOutflowDailyTotalAmounts;
+        currentMonthTransactionIncomeExpenseDailyTotalAmounts.value = totals.incomeExpenseDailyTotalAmounts;
+        return totals;
     }
 
     function getRecentTransactions(query: OverviewRecentTransactionsQuery): TransactionInfoResponse[] {
@@ -897,6 +874,7 @@ export const useOverviewStore = defineStore('overview', () => {
         transactionCategoryStatisticsData,
         transactionAssetTrendsData,
         recentTransactions,
+        currentMonthTransactions,
         currentMonthTransactionInflowOutflowDailyTotalAmounts,
         currentMonthTransactionIncomeExpenseDailyTotalAmounts,
         currentMonthTransactionsStateInvalid,
@@ -911,6 +889,7 @@ export const useOverviewStore = defineStore('overview', () => {
         loadTransactionCategoryStatistics,
         loadTransactionAssetTrends,
         loadRecentTransactions,
+        fetchOverviewMonthTransactions,
         loadCurrentMonthTransactions,
         loadTransactionDailyAmounts,
         getRecentTransactions,

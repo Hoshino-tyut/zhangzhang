@@ -148,6 +148,11 @@ export const useSettingsStore = defineStore('settings', () => {
     }
 
     // General Settings
+    function setReceiptPalette(value: ApplicationSettings['receiptPalette']): void {
+        updateApplicationSettingsValue('receiptPalette', value);
+        appSettings.value.receiptPalette = value;
+    }
+
     function setTheme(value: string): void {
         updateApplicationSettingsValue('theme', value);
         appSettings.value.theme = value;
@@ -648,6 +653,7 @@ export const useSettingsStore = defineStore('settings', () => {
         // functions
         // -- General Settings
         setTheme,
+        setReceiptPalette,
         setFontSize,
         setTimeZone,
         setAutoUpdateExchangeRatesData,

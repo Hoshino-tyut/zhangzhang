@@ -33,11 +33,19 @@ export interface BaseApplicationSetting {
     [key: ApplicationSettingKey]: ApplicationSettingValue;
 }
 
+export const RECEIPT_PALETTES = ['linen', 'sage', 'slate'] as const;
+export type ReceiptPalette = typeof RECEIPT_PALETTES[number];
+
+export function normalizeReceiptPalette(value: unknown): ReceiptPalette {
+    return RECEIPT_PALETTES.find(palette => palette === value) ?? 'linen';
+}
+
 export interface ApplicationSettings extends BaseApplicationSetting {
     // Debug Settings
     debug: boolean;
     // General Settings
     theme: string;
+    receiptPalette: ReceiptPalette;
     fontSize: number;
     timeZone: string;
     autoUpdateExchangeRatesData: boolean;
@@ -214,6 +222,7 @@ export const DEFAULT_APPLICATION_SETTINGS: ApplicationSettings = {
     debug: false,
     // General Settings
     theme: 'auto',
+    receiptPalette: 'linen',
     fontSize: 1,
     timeZone: '',
     autoUpdateExchangeRatesData: true,

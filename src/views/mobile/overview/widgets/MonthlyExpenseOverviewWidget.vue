@@ -1,53 +1,45 @@
 <template>
-    <f7-card class="home-summary-card no-margin-top margin-bottom" :class="{ 'skeleton-text': loading }" :style="cardStyle">
-        <f7-card-header class="display-block" :style="cardHeaderStyle">
-            <p class="no-margin">
-                <span class="card-header-content" v-if="loading">
-                    <span class="home-summary-month">Month</span>
-                    <span>·</span>
-                    <small>Expense</small>
-                </span>
-                <span class="card-header-content" v-else>
-                    <span class="home-summary-month">{{ displayDateRange?.thisMonth?.displayTime }}</span>
-                    <span>·</span>
-                    <small>{{ tt('Expense') }}</small>
-                </span>
-            </p>
-            <p class="no-margin">
-                <span class="month-expense" v-if="loading">0.00 USD</span>
-                <span class="month-expense" v-else>{{ transactionOverview?.thisMonth ? getDisplayExpenseAmount(transactionOverview.thisMonth) : '-' }}</span>
-                <f7-link class="display-inline-flex margin-inline-start-half" :style="iconStyle"
-                         :aria-label="showAmountInHomePage ? tt('Hide Amount') : tt('Show Amount')"
-                         @click="showAmountInHomePage = !showAmountInHomePage">
-                    <f7-icon class="ebk-hide-icon" :f7="showAmountInHomePage ? 'eye_slash_fill' : 'eye_fill'"></f7-icon>
-                </f7-link>
-            </p>
-            <p class="no-margin">
-                <small class="home-summary-misc" v-if="loading">Monthly income 0.00 USD</small>
-                <small class="home-summary-misc" v-else>
-                    <span>{{ tt('Monthly income') }}</span>
-                    <span>{{ transactionOverview?.thisMonth ? getDisplayIncomeAmount(transactionOverview.thisMonth) : '-' }}</span>
-                </small>
-            </p>
-        </f7-card-header>
-    </f7-card>
+    <section class="month-summary" :class="['month-summary-size-' + height, { 'skeleton-text': loading }]"
+             :style="cardStyle" :aria-label="tt('This month')" :aria-busy="loading">
+        <div class="month-summary-top">
+            <span class="month-summary-date">
+                <f7-icon f7="calendar" size="16" aria-hidden="true" />
+                {{ displayDateRange.thisMonth?.displayTime || tt('This month') }}
+            </span>
+            <button type="button" class="month-summary-toggle" :aria-label="showAmountInHomePage ? tt('Hide Amount') : tt('Show Amount')"
+                    @click="showAmountInHomePage = !showAmountInHomePage">
+                <f7-icon :f7="showAmountInHomePage ? 'eye' : 'eye_slash'" size="19" aria-hidden="true" />
+            </button>
+        </div>
+        <div class="month-summary-balance">
+            <span>{{ tt('Net Income') }}</span>
+            <strong dir="auto">{{ loading ? '••••' : currentDisplayNetIncomeAmount || '—' }}</strong>
+        </div>
+        <dl class="month-summary-totals">
+            <div>
+                <dt><f7-icon f7="arrow_down_left" size="13" aria-hidden="true" /> {{ tt('Income') }}</dt>
+                <dd>{{ loading ? '••••' : currentDisplayIncomeAmount || '—' }}</dd>
+            </div>
+            <div>
+                <dt><f7-icon f7="arrow_up_right" size="13" aria-hidden="true" /> {{ tt('Expense') }}</dt>
+                <dd>{{ loading ? '••••' : currentDisplayExpenseAmount || '—' }}</dd>
+            </div>
+        </dl>
+    </section>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-
 import { useI18n } from '@/locales/helpers.ts';
 import { usePeriodStatisticsWidgetBase } from '@/views/base/overview/PeriodStatisticsWidgetBase.ts';
-
 import { useEnvironmentsStore } from '@/stores/environment.ts';
-
+import { DateRange } from '@/core/datetime.ts';
 import type { ColorValue } from '@/core/color.ts';
 import {
     DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR,
     DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR
 } from '@/consts/color.ts';
-
-import { getDisplayColor, getContrastTextColor, getContrastIconColor } from '@/lib/color.ts';
+import { getContrastTextColor, getDisplayColor } from '@/lib/color.ts';
 
 const props = defineProps<{
     loading: boolean;
@@ -56,47 +48,84 @@ const props = defineProps<{
     darkBackgroundColor?: ColorValue;
 }>();
 
-const environmentsStore = useEnvironmentsStore();
-
-const isDarkMode = computed<boolean>(() => environmentsStore.framework7DarkMode || false);
-const backgroundColor = computed<ColorValue>(() => isDarkMode.value ?
-    props.darkBackgroundColor ?? DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR :
-    props.lightBackgroundColor ?? DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR);
-const foregroundColor = computed<ColorValue>(() => getContrastTextColor(backgroundColor.value));
-const iconColor = computed<ColorValue>(() => getContrastIconColor(backgroundColor.value));
-
-const cardStyle = computed<Record<string, string>>(() => ({
-    'background-color': getDisplayColor(backgroundColor.value),
-    'color': getDisplayColor(foregroundColor.value)
-}));
-
-const cardHeaderStyle = computed<Record<string, string>>(() => {
-    const finalStyle: Record<string, string> = {
-        color: getDisplayColor(foregroundColor.value)
-    };
-
-    if (props.height === 1) {
-        finalStyle['padding-top'] = '10px';
-    } else if (props.height === 2) {
-        finalStyle['padding-top'] = '60px';
-    } else {
-        finalStyle['padding-top'] = '120px';
-    }
-
-    return finalStyle;
-});
-
-const iconStyle = computed<Record<string, string>>(() => ({
-    color: getDisplayColor(iconColor.value),
-    opacity: '1'
-}));
-
 const { tt } = useI18n();
+const environmentsStore = useEnvironmentsStore();
 const {
     showAmountInHomePage,
     displayDateRange,
-    transactionOverview,
-    getDisplayIncomeAmount,
-    getDisplayExpenseAmount
-} = usePeriodStatisticsWidgetBase({});
+    currentDisplayNetIncomeAmount,
+    currentDisplayIncomeAmount,
+    currentDisplayExpenseAmount
+} = usePeriodStatisticsWidgetBase({ dateType: DateRange.ThisMonth.type });
+
+const cardStyle = computed(() => {
+    const color = environmentsStore.framework7DarkMode ?
+        props.darkBackgroundColor ?? DEFAULT_MOBILE_OVERVIEW_WIDGET_DARK_BACKGROUND_COLOR :
+        props.lightBackgroundColor ?? DEFAULT_MOBILE_OVERVIEW_WIDGET_LIGHT_BACKGROUND_COLOR;
+    return { backgroundColor: getDisplayColor(color), color: getDisplayColor(getContrastTextColor(color)) };
+});
 </script>
+
+<style scoped>
+.month-summary {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-inline: var(--f7-list-inset-margin, 16px);
+    padding: 10px 21px 18px;
+    border: 1px solid rgb(255 255 255 / 19%);
+    border-radius: 24px;
+    box-shadow: inset 0 1px rgb(255 255 255 / 13%), 0 8px 24px rgb(18 53 47 / 12%);
+    font-variant-numeric: tabular-nums;
+}
+.month-summary::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        repeating-radial-gradient(ellipse at 100% -65%, transparent 0 18px, rgb(255 255 255 / 8%) 19px, transparent 20px 34px),
+        linear-gradient(116deg, transparent 42%, rgb(179 243 212 / 14%));
+    mask-image: linear-gradient(100deg, transparent 28%, black);
+}
+.month-summary-top, .month-summary-date, .month-summary-toggle, .month-summary-totals dt {
+    display: flex;
+    align-items: center;
+}
+.month-summary-top { justify-content: space-between; }
+.month-summary-date { gap: 7px; font-weight: 600; }
+.month-summary-toggle {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    margin-inline-end: -8px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+.month-summary-balance { padding-block: 2px 12px; }
+.month-summary-size-2 .month-summary-balance { padding-block: 8px 18px; }
+.month-summary-size-3 .month-summary-balance { padding-block: 20px 28px; }
+.month-summary-balance > span, .month-summary-totals dt { font-size: 0.9em; opacity: 0.88; }
+.month-summary-balance strong {
+    display: block;
+    font-size: clamp(1.85em, 8vw, 2.8em);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.24;
+    overflow-wrap: anywhere;
+}
+.month-summary-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding-block-start: 13px;
+    border-top: 1px solid currentColor;
+    border-color: color-mix(in srgb, currentColor 23%, transparent);
+}
+.month-summary-totals div + div { padding-inline-start: 16px; border-inline-start: 1px solid color-mix(in srgb, currentColor 23%, transparent); }
+.month-summary-totals dt { gap: 5px; }
+.month-summary-totals dd { margin: 3px 0 0; font-size: 1.08em; font-weight: 600; overflow-wrap: anywhere; }
+</style>

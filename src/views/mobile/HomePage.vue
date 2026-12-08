@@ -1,12 +1,42 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
-        <f7-navbar>
+    <f7-page class="ledger-home" :class="{ 'receipt-home': useReceiptLayout, 'receipt-calendar-page': calendarOpen && useReceiptLayout }" :data-receipt-palette="useReceiptLayout ? normalizeReceiptPalette(settingsStore.appSettings.receiptPalette) : undefined" :no-navbar="useReceiptLayout" :page-content="!useReceiptLayout" ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn" @click.capture="animateReceiptControl">
+        <f7-navbar v-if="!useReceiptLayout">
             <f7-nav-title :title="tt('global.app.title')"></f7-nav-title>
+            <f7-nav-right>
+                <f7-link class="receipt-settings-shortcut" href="/settings" icon-f7="gear_alt" :aria-label="tt('Settings')" />
+            </f7-nav-right>
         </f7-navbar>
 
-        <overview-dashboard :layout="layout" :loading="loading" @navigate="onNavigate" />
+        <div v-if="useReceiptLayout" class="receipt-tabs-shell">
+            <transition name="receipt-tab">
+                <section v-show="activeTab === 'overview' || activeTab === 'calendar'" class="receipt-panel"
+                         :inert="activeTab !== 'overview' && activeTab !== 'calendar'" data-receipt-panel="receipts">
+                    <f7-page-content class="receipt-pane-content" ptr @ptr:refresh="reload">
+                        <receipt-overview ref="receiptView" :calendar="calendarOpen" :loading="loading"
+                                          @templates="openTransactionTemplatePopover" />
+                    </f7-page-content>
+                </section>
+            </transition>
+            <transition name="receipt-tab">
+                <section v-if="openedTabs.statistics" v-show="activeTab === 'statistics'" class="receipt-panel"
+                         :inert="activeTab !== 'statistics'" data-receipt-panel="statistics">
+                    <statistics-page ref="statisticsView" :f7router="f7router" embedded />
+                </section>
+            </transition>
+            <transition name="receipt-tab">
+                <section v-if="openedTabs.accounts" v-show="activeTab === 'accounts'" class="receipt-panel"
+                         :inert="activeTab !== 'accounts'" data-receipt-panel="accounts">
+                    <accounts-page ref="accountsView" :f7router="f7router" embedded />
+                </section>
+            </transition>
+        </div>
+        <overview-dashboard v-else :layout="layout" :loading="loading" @navigate="onNavigate" />
 
-        <f7-toolbar tabbar icons bottom class="main-tabbar">
+        <f7-toolbar v-if="useReceiptLayout" bottom class="receipt-dock">
+            <receipt-dock :active-tab="activeTab" @select="switchReceiptTab" />
+            <f7-link class="receipt-dock-search" href="/transaction/list?search=true" :aria-label="tt('Search')"><f7-icon f7="search" /></f7-link>
+        </f7-toolbar>
+        <f7-toolbar v-else tabbar icons bottom class="main-tabbar">
             <f7-link class="link" href="/transaction/list" :aria-label="tt('Details')">
                 <f7-icon f7="square_list" aria-hidden="true"></f7-icon>
                 <span class="tabbar-label">{{ tt('Details') }}</span>
@@ -20,16 +50,13 @@
                      href="/transaction/add"
                      :aria-label="tt('Add Transaction')"
                      @taphold="openTransactionTemplatePopover">
-                <f7-icon f7="plus_square" class="ebk-tarbar-big-icon" aria-hidden="true"></f7-icon>
+                <f7-icon f7="plus" aria-hidden="true"></f7-icon>
             </f7-link>
             <f7-link class="link" href="/statistic/transaction" :aria-label="tt('Statistics')">
                 <f7-icon f7="chart_pie" aria-hidden="true"></f7-icon>
                 <span class="tabbar-label">{{ tt('Statistics') }}</span>
             </f7-link>
-            <f7-link class="link" href="/settings" :aria-label="tt('Settings')">
-                <f7-icon f7="gear_alt" aria-hidden="true"></f7-icon>
-                <span class="tabbar-label">{{ tt('Settings') }}</span>
-            </f7-link>
+
         </f7-toolbar>
 
         <f7-popover class="template-popover-menu" target-el="#homepage-add-button"
@@ -69,9 +96,13 @@
 
 <script setup lang="ts">
 import AIImageRecognitionSheet, { type AIImageRecognitionResult } from '@/components/mobile/AIImageRecognitionSheet.vue';
+import ReceiptOverview from './overview/ReceiptOverview.vue';
+import ReceiptDock, { type ReceiptTab } from './overview/ReceiptDock.vue';
 import OverviewDashboard from './overview/OverviewDashboard.vue';
+import StatisticsPage from './statistics/TransactionPage.vue';
+import AccountsPage from './accounts/ListPage.vue';
 
-import { ref, computed, useTemplateRef } from 'vue';
+import { ref, computed, nextTick, useTemplateRef } from 'vue';
 import type { Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -84,6 +115,7 @@ import { useTransactionTemplatesStore } from '@/stores/transactionTemplate.ts';
 import { useOverviewStore } from '@/stores/overview.ts';
 
 import type { PartialRecord } from '@/core/base.ts';
+import { normalizeReceiptPalette } from '@/core/setting.ts';
 import {
     type MobileOverviewLayout,
     OverviewWidgetDataRequirement,
@@ -102,7 +134,8 @@ import {
     getOverviewAssetTrendMonths,
     getOverviewCalendarHeatmapMonths,
     getOverviewTransactionCategoryStatisticDateTypes,
-    parseMobileOverviewLayout
+    parseMobileOverviewLayout,
+    isDefaultMobileOverviewLayout
 } from '@/lib/overview_layout.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import { getShareCacheImageBlob } from '@/lib/cache.ts';
@@ -143,6 +176,58 @@ const layout = computed<MobileOverviewLayout>(() => {
         return DEFAULT_MOBILE_OVERVIEW_LAYOUT;
     }
 });
+
+const useReceiptLayout = computed(() => isDefaultMobileOverviewLayout(layout.value));
+const receiptControlMotion = new WeakMap<HTMLElement, Animation>();
+const receiptControlSelector = ':is(.receipt-dock-tabs button, .receipt-dock-search, .receipt-surface button, .receipt-tools a, .receipt-list-heading a, .receipt-embedded-page .navbar a, .receipt-embedded-page button, .receipt-embedded-page a.link)';
+
+function animateReceiptControl(event: MouseEvent): void {
+    if (!useReceiptLayout.value || !(event.target instanceof Element) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const control = event.target.closest<HTMLElement>(receiptControlSelector);
+    if (!control || !(control instanceof HTMLElement) || control.closest('.disabled, :disabled, [aria-disabled="true"], [inert]')) return;
+    if (typeof control.animate !== 'function') return;
+
+    receiptControlMotion.get(control)?.cancel();
+    const motion = control.animate([
+        { scale: '0.92 0.94', offset: 0 },
+        { scale: '1.075 1.035', offset: 0.42 },
+        { scale: '0.982 0.992', offset: 0.72 },
+        { scale: '1', offset: 1 }
+    ], { duration: 235, easing: 'ease-out' });
+    receiptControlMotion.set(control, motion);
+}
+
+const activeTab = ref<ReceiptTab>('overview');
+const calendarOpen = ref(false);
+const openedTabs = ref({ statistics: false, accounts: false });
+const receiptView = useTemplateRef<InstanceType<typeof ReceiptOverview>>('receiptView');
+const statisticsView = useTemplateRef<InstanceType<typeof StatisticsPage>>('statisticsView');
+const accountsView = useTemplateRef<InstanceType<typeof AccountsPage>>('accountsView');
+
+async function switchReceiptTab(tab: ReceiptTab): Promise<void> {
+    if (activeTab.value === tab) return;
+
+    const embedded = tab === 'statistics' || tab === 'accounts';
+    const visited = embedded && openedTabs.value[tab];
+    if (embedded) openedTabs.value[tab] = true;
+    else {
+        const wasCalendar = calendarOpen.value;
+        calendarOpen.value = tab === 'calendar';
+        if (wasCalendar !== calendarOpen.value) receiptView.value?.scrollToTop();
+    }
+    activeTab.value = tab;
+
+    if (visited) {
+        await nextTick();
+        if (activeTab.value === tab) refreshActiveTab();
+    }
+}
+
+function refreshActiveTab(): void {
+    if (activeTab.value === 'statistics') statisticsView.value?.refreshIfNeeded();
+    if (activeTab.value === 'accounts') accountsView.value?.refreshIfNeeded();
+}
 
 const hasTransactionAddMenuItems = computed<boolean>(() => isTransactionFromAITextRecognitionEnabled() || isTransactionFromAIImageRecognitionEnabled() || (allNormalTransactionTemplates.value && allNormalTransactionTemplates.value.length > 0));
 
@@ -206,6 +291,14 @@ function reload(done?: () => void): void {
 }
 
 function reloadOverviewData(force: boolean): Promise<unknown>[] {
+    if (useReceiptLayout.value) {
+        return [
+            overviewStore.loadTransactionOverview({ force, months: 1 }),
+            overviewStore.loadCurrentMonthTransactions({ force }),
+            ...(receiptView.value ? [receiptView.value.refreshHistory()] : [])
+        ];
+    }
+
     const requirements: PartialRecord<OverviewWidgetDataRequirement, boolean> = getOverviewDataRequirements(layout.value, MOBILE_OVERVIEW_WIDGET_DEFINITIONS);
     const promises: Promise<unknown>[] = [];
 
@@ -349,6 +442,7 @@ function onNavigate(type: MobileOverviewWidgetNavigationType, path?: string): vo
 }
 
 function onPageAfterIn(): void {
+    refreshActiveTab();
     if (!loading.value) {
         reload();
     }
@@ -358,37 +452,40 @@ init();
 </script>
 
 <style>
-.home-summary-card {
-    background-color: var(--f7-color-yellow);
+.ledger-home {
+    --ledger-page-base: #f4f7f4;
+    --ledger-page-glow: #dcece5;
+    --ledger-accent: #285c50;
+    --f7-navbar-bg-color: var(--ledger-page-base);
+    --f7-toolbar-bg-color: var(--ledger-page-base);
+    background: radial-gradient(ellipse 95% 46% at 95% 12%, var(--ledger-page-glow), transparent), var(--ledger-page-base);
 }
 
-.home-summary-card .home-summary-month {
-    font-size: 1.3em;
+.dark .ledger-home {
+    --ledger-page-base: #141d1b;
+    --ledger-page-glow: #223d35;
+    --ledger-accent: #a1d9bf;
 }
 
-.home-summary-card .month-expense {
-    font-size: 1.5em;
+.ledger-home .mobile-overview-dashboard {
+    max-width: 680px;
+    margin-inline: auto;
+    padding-block: 12px 20px;
 }
 
-.home-summary-card .home-summary-misc {
-    opacity: 0.6;
+.ledger-home .mobile-overview-dashboard-item:not(:empty) ~ .mobile-overview-dashboard-item:not(:empty) {
+    margin-block-start: 24px;
 }
 
-.home-summary-misc > span {
-    margin-inline-end: 4px;
-}
-
-.home-summary-misc > span:last-child {
-    margin-inline-end: 0;
-}
-
-.dark .home-summary-card {
-    background-color: var(--f7-theme-color);
-}
-
-.dark .home-summary-card a {
-    color: var(--f7-text-color);
-    opacity: 0.6;
+.ledger-home #homepage-add-button .icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 38px;
+    border-radius: 13px;
+    background: var(--ledger-accent);
+    color: var(--ledger-page-base);
+    font-size: 21px;
 }
 
 .overview-transaction-list .item-title > div {
@@ -438,3 +535,5 @@ init();
     overflow-y: auto;
 }
 </style>
+
+<style src="./overview/receipt-home.scss" lang="scss"></style>

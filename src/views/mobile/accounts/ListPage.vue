@@ -1,7 +1,7 @@
 <template>
-    <f7-page :ptr="!sortable" @ptr:refresh="reload" @page:afterin="onPageAfterIn">
+    <component :is="embedded ? f7PageContent : f7Page" :class="{ 'receipt-pane-content receipt-embedded-page': embedded }" :ptr="!sortable" @ptr:refresh="reload" v-on="embedded ? {} : { 'page:afterin': onPageAfterIn }">
         <f7-navbar>
-            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-if="!sortable"></f7-nav-left>
+            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-if="!embedded && !sortable"></f7-nav-left>
             <f7-nav-left v-else-if="sortable">
                 <f7-link icon-f7="xmark" :class="{ 'disabled': displayOrderSaving }" :aria-label="tt('Cancel')" @click="cancelSort"></f7-link>
             </f7-nav-left>
@@ -10,6 +10,7 @@
                 <f7-link icon-f7="ellipsis" :class="{ 'disabled': !allAccountCount || sortable }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
                 <f7-link icon-f7="plus" href="/account/add" :aria-label="tt('Add')" v-if="!sortable"></f7-link>
                 <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': displayOrderSaving || !displayOrderModified }" :aria-label="tt('Save')" @click="saveSortResult" v-else-if="sortable"></f7-link>
+                <f7-link v-if="embedded" class="receipt-settings-shortcut" href="/settings" icon-f7="gear_alt" :aria-label="tt('Settings')" />
             </f7-nav-right>
         </f7-navbar>
 
@@ -226,13 +227,14 @@
                               v-model="currentPasswordForClearData"
                               @password:confirm="clearAllTransactions">
         </password-input-sheet>
-    </f7-page>
+    </component>
 </template>
 
 <script setup lang="ts">
 import AssetSummaryWidget from '@/views/mobile/overview/widgets/AssetSummaryWidget.vue';
 
 import { ref, computed } from 'vue';
+import { f7Page, f7PageContent } from 'framework7-vue';
 import type { Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -253,6 +255,7 @@ import { onSwipeoutDeleted } from '@/lib/ui/mobile.ts';
 
 const props = defineProps<{
     f7router: Router.Router;
+    embedded?: boolean;
 }>();
 
 const { tt, getCurrentLanguageTextDirection } = useI18n();
@@ -616,14 +619,19 @@ function onSort(event: { el: { id: string }; from: number; to: number }): void {
     });
 }
 
-function onPageAfterIn(): void {
+function refreshIfNeeded(): void {
     if (accountsStore.accountListStateInvalid && !loading.value) {
         reload();
     }
 
+}
+
+function onPageAfterIn(): void {
+    refreshIfNeeded();
     routeBackOnError(props.f7router, loadingError);
 }
 
+defineExpose({ refreshIfNeeded });
 init();
 </script>
 

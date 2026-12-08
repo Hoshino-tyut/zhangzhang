@@ -1,123 +1,38 @@
 <template>
-    <f7-list strong inset dividers class="overview-widget-list transaction-info-list no-margin-top margin-bottom"
-             :class="{ 'skeleton-text': loading }" :media-list="loading || !!transactions.length">
-        <f7-list-item group-title v-if="showTitle">
-            <small>{{ title || tt('Recent Transactions') }}</small>
-        </f7-list-item>
-
-        <template v-if="loading && !transactions.length">
-            <f7-list-item link="#" chevron-center class="transaction-info" :key="idx" v-for="idx in itemCount">
-                <template #media>
-                    <div class="display-flex flex-direction-column transaction-date">
-                        <span class="transaction-day width-100 flex-direction-column">DD</span>
-                        <span class="transaction-day-of-week width-100 flex-direction-column">Sun</span>
-                    </div>
-                </template>
-                <template #inner>
-                    <div class="display-flex no-padding-horizontal">
-                        <div class="item-media">
-                            <div class="transaction-icon display-flex align-items-center">
-                                <f7-icon f7="app_fill"></f7-icon>
-                            </div>
-                        </div>
-                        <div class="actual-item-inner">
-                            <div class="item-title-row">
-                                <div class="item-title">
-                                    <div class="transaction-category-name no-padding">
-                                        <span>Category</span>
-                                    </div>
-                                </div>
-                                <div class="item-after">
-                                    <div class="transaction-amount">
-                                        <span>0.00 USD</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="item-text">
-                                <div class="transaction-description">
-                                    <span>Transaction Description</span>
-                                </div>
-                            </div>
-                            <div class="item-footer">
-                                <div class="transaction-footer">
-                                    <span>HH:mm</span>
-                                    <span>·</span>
-                                    <span>Source Account</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </template>
-            </f7-list-item>
-        </template>
-
-        <f7-list-item :title="tt('No data')" v-else-if="!loading && !transactions.length"></f7-list-item>
-
-        <f7-list-item chevron-center class="transaction-info"
-                      :link="`/transaction/detail?id=${transaction.id}&type=${transaction.type}`"
-                      :key="transaction.id"
-                      v-for="(transaction, idx) in transactions"
-                      v-else-if="transactions.length">
-            <template #media>
-                <div class="display-flex flex-direction-column transaction-date" :style="getTransactionDateStyle(transaction, idx > 0 ? transactions[idx - 1] : undefined)">
-                    <span class="transaction-day width-100 flex-direction-column">
-                        {{ getDisplayDayOfMonth(transaction) }}
-                    </span>
-                    <span class="transaction-day-of-week width-100 flex-direction-column">
-                        {{ getDisplayDayOfWeek(transaction) }}
-                    </span>
-                </div>
-            </template>
-            <template #inner>
-                <div class="display-flex no-padding-horizontal">
-                    <div class="item-media">
-                        <div class="transaction-icon display-flex align-items-center">
-                            <ItemIcon :icon-type="getCategoryIconType(getTransactionCategory(transaction)?.iconType)"
-                                      :icon-id="getTransactionCategory(transaction)?.icon ?? ''"
-                                      :color="getTransactionCategory(transaction)?.color"
-                                      v-if="getTransactionCategory(transaction) && getTransactionCategory(transaction)?.color"></ItemIcon>
-                            <f7-icon v-else-if="!getTransactionCategory(transaction) || !getTransactionCategory(transaction)?.color"
-                                     f7="pencil_ellipsis_rectangle">
-                            </f7-icon>
-                        </div>
-                    </div>
-                    <div class="actual-item-inner">
-                        <div class="item-title-row">
-                            <div class="item-title">
-                                <div class="transaction-category-name no-padding">
-                                    <span>{{ getTransactionCategoryName(transaction) }}</span>
-                                </div>
-                            </div>
-                            <div class="item-after">
-                                <div class="transaction-amount"
-                                     :class="{ 'text-expense': transaction.type === TransactionType.Expense, 'text-income': transaction.type === TransactionType.Income }">
-                                    <span>{{ getDisplayAmount(transaction) }}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="item-text">
-                            <div class="transaction-description" v-if="transaction.comment">
-                                <span>{{ transaction.comment }}</span>
-                            </div>
-                        </div>
-                        <div class="item-footer">
-                            <div class="transaction-footer">
-                                <span>{{ getDisplayTime(transaction) }}</span>
-                                <template v-if="getSourceAccount(transaction)">
-                                    <span>·</span>
-                                    <span>{{ getSourceAccount(transaction)?.name }}</span>
-                                </template>
-                                <template v-if="getSourceAccount(transaction) && transaction.type === TransactionType.Transfer && getDestinationAccount(transaction) && getSourceAccount(transaction)?.id !== getDestinationAccount(transaction)?.id">
-                                    <f7-icon class="transaction-account-arrow icon-with-direction" f7="arrow_right"></f7-icon>
-                                    <span>{{ getDestinationAccount(transaction)?.name }}</span>
-                                </template>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </template>
-        </f7-list-item>
-    </f7-list>
+    <section class="ledger-timeline" :aria-label="title || tt('Recent Transactions')" :aria-busy="loading">
+        <h2 v-if="showTitle">{{ title || tt('Recent Transactions') }}</h2>
+        <div v-if="loading && !days.length" class="ledger-placeholder skeleton-text" aria-hidden="true">
+            <div v-for="idx in itemCount" :key="idx">00:00 · 000.00</div>
+        </div>
+        <div v-else-if="!days.length" class="ledger-empty">
+            <f7-icon f7="tray" size="25" aria-hidden="true" />
+            <span>{{ tt('No transaction data') }}</span>
+        </div>
+        <div v-for="day in days" :key="day.date" class="ledger-day">
+            <h3><time :datetime="day.date">{{ day.title }}</time><span>{{ day.weekday }}</span></h3>
+            <ul class="ledger-entries">
+                <li v-for="transaction in day.transactions" :key="transaction.id">
+                    <f7-link class="ledger-entry" :href="editing ? undefined : `/transaction/detail?id=${transaction.id}&type=${transaction.type}`">
+                        <span class="ledger-icon" aria-hidden="true">
+                            <item-icon v-if="getTransactionCategory(transaction)?.color"
+                                       :icon-type="getCategoryIconType(getTransactionCategory(transaction)?.iconType)"
+                                       :icon-id="getTransactionCategory(transaction)?.icon ?? ''"
+                                       :color="getTransactionCategory(transaction)?.color" />
+                            <f7-icon v-else f7="pencil_ellipsis_rectangle" size="18" />
+                        </span>
+                        <span class="ledger-details">
+                            <strong>{{ getTransactionCategoryName(transaction) }}</strong>
+                            <span class="ledger-comment" v-if="transaction.comment">{{ transaction.comment }}</span>
+                            <small>{{ getDisplayTime(transaction) }}<template v-if="getSourceAccount(transaction)"> · {{ getSourceAccount(transaction)?.name }}</template><template v-if="transaction.type === TransactionType.Transfer && getDestinationAccount(transaction) && transaction.sourceAccountId !== transaction.destinationAccountId"> → {{ getDestinationAccount(transaction)?.name }}</template></small>
+                        </span>
+                        <b class="ledger-amount" :class="{ 'text-expense': transaction.type === TransactionType.Expense, 'text-income': transaction.type === TransactionType.Income }">
+                            {{ getDisplayAmount(transaction) }}
+                        </b>
+                    </f7-link>
+                </li>
+            </ul>
+        </div>
+    </section>
 </template>
 
 <script setup lang="ts">
@@ -159,7 +74,7 @@ const props = defineProps<{
 const {
     tt,
     getWeekdayShortName,
-    getCalendarDisplayDayOfMonthFromDateTime,
+    formatDateTimeToLongDate,
     formatDateTimeToShortTime,
     formatAmountToLocalizedNumeralsWithCurrency
 } = useI18n();
@@ -180,33 +95,30 @@ const recentTransactionsQuery = computed<OverviewRecentTransactionsQuery>(() => 
 }));
 const transactions = computed<TransactionInfoResponse[]>(() => overviewStore.getRecentTransactions(recentTransactionsQuery.value).slice(0, props.itemCount));
 
-function getTransactionDateStyle(transaction: TransactionInfoResponse, previousTransaction: TransactionInfoResponse | undefined): Record<string, string> {
-    if (!previousTransaction) {
-        return {};
-    }
-
-    const transactionTime = getTransactionDateTime(transaction);
-    const previousTransactionTime = getTransactionDateTime(previousTransaction);
-
-    if (transactionTime.getGregorianCalendarDay() !== previousTransactionTime.getGregorianCalendarDay()) {
-        return {};
-    }
-
-    return {
-        color: 'transparent'
-    };
+interface TransactionDay {
+    date: string;
+    title: string;
+    weekday: string;
+    transactions: TransactionInfoResponse[];
 }
+
+const days = computed<TransactionDay[]>(() => {
+    const groups = new Map<string, TransactionDay>();
+    for (const transaction of transactions.value) {
+        const time = getTransactionDateTime(transaction);
+        const date = time.getGregorianCalendarYearDashMonthDashDay();
+        let group = groups.get(date);
+        if (!group) {
+            group = { date, title: formatDateTimeToLongDate(time), weekday: getWeekdayShortName(time.getWeekDay()), transactions: [] };
+            groups.set(date, group);
+        }
+        group.transactions.push(transaction);
+    }
+    return [...groups.values()];
+});
 
 function getTransactionDateTime(transaction: TransactionInfoResponse) {
     return parseDateTimeFromUnixTimeWithTimezoneOffset(transaction.time, transaction.utcOffset);
-}
-
-function getDisplayDayOfMonth(transaction: TransactionInfoResponse): string {
-    return getCalendarDisplayDayOfMonthFromDateTime(getTransactionDateTime(transaction));
-}
-
-function getDisplayDayOfWeek(transaction: TransactionInfoResponse): string {
-    return getWeekdayShortName(getTransactionDateTime(transaction).getWeekDay());
 }
 
 function getDisplayTime(transaction: TransactionInfoResponse): string {
@@ -255,3 +167,85 @@ function getTransactionCategoryName(transaction: TransactionInfoResponse): strin
     }
 }
 </script>
+
+<style scoped>
+.ledger-timeline {
+    margin-inline: var(--f7-list-inset-margin, 16px);
+    color: var(--f7-text-color);
+    --ledger-line: color-mix(in srgb, currentColor 15%, transparent);
+    --ledger-glass: color-mix(in srgb, var(--f7-card-bg-color, white) 88%, transparent);
+}
+.ledger-timeline h2 { margin: 0 0 16px; font-size: 1.38em; letter-spacing: -0.025em; line-height: 1.3; }
+.ledger-day { position: relative; padding-inline-start: 17px; padding-block-end: 16px; }
+.ledger-day:last-child { padding-block-end: 0; }
+.ledger-day::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 3px;
+    top: 12px;
+    bottom: -12px;
+    border-inline-start: 1px solid var(--ledger-line);
+}
+.ledger-day:last-child::before { bottom: 16px; }
+.ledger-day h3 {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 7px;
+    font-size: 0.9em;
+    font-weight: 650;
+    line-height: 24px;
+}
+.ledger-day h3::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -17px;
+    top: 8px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #528a7b;
+}
+.ledger-day h3 span, .ledger-details small { opacity: 0.68; font-weight: 400; }
+.ledger-entries, .ledger-empty, .ledger-placeholder {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ledger-line);
+    border-radius: 18px;
+    background: var(--ledger-glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 12px rgb(21 56 51 / 4%);
+}
+.ledger-entries { list-style: none; overflow: hidden; }
+.ledger-entries li + li { border-block-start: 1px solid var(--ledger-line); }
+.ledger-entry.link {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) fit-content(46%);
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    color: inherit;
+    white-space: normal;
+    height: auto;
+}
+.ledger-entry:focus-visible { outline-offset: -3px; }
+.ledger-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 38px;
+    border-radius: 11px;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.ledger-icon :deep(i), .ledger-icon :deep(img) { font-size: 18px; max-width: 22px; max-height: 22px; }
+.ledger-details { min-width: 0; display: grid; gap: 2px; }
+.ledger-details > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-comment { opacity: 0.78; font-size: 0.92em; }
+.ledger-amount { text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-empty, .ledger-placeholder { padding: 22px 16px; }
+.ledger-empty { display: flex; align-items: center; justify-content: center; gap: 9px; }
+.ledger-placeholder > div { padding-block: 10px; }
+</style>

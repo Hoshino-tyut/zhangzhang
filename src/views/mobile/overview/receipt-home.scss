@@ -1,0 +1,557 @@
+// Paper tickets share the same cut line on the front card and its fanned sheets.
+.receipt-home {
+    --receipt-ink: #261e1a;
+    --receipt-muted: #665951;
+    --receipt-paper: #fbf5ed;
+    --glass-surface: linear-gradient(145deg, #fff9f0c9, #fff1e29c 70%, #fffaf2bb);
+    --glass-solid: #f7e5d9;
+    --glass-inset: linear-gradient(145deg, #fff9f1af, #f5e8deb3);
+    --glass-edge: #fff9f1ba;
+    --glass-highlight: #ffffffc9;
+    --glass-income: linear-gradient(140deg, #e1eafaaf, #dce1f18c);
+    --glass-dock: linear-gradient(145deg, #fffdf6d6, #f5ede2b3);
+    --glass-date-ink: #302e31;
+    --glass-date-selected: #f7f9ffb8;
+    --glass-date-ring: #49649b;
+    --glass-sticker-edge: #ffffffd4;
+    --glass-top: #19141022;
+    --glass-top-edge: #fff4eb42;
+    --receipt-seam: #6b5d532e;
+    --receipt-shadow: 0 5px 13px #4021181a, 0 1px 2px #583d3426;
+    --f7-page-toolbar-bottom-offset: 0px;
+    background: #f7eee7;
+    color: var(--receipt-ink);
+
+    .receipt-tabs-shell::before {
+        background:
+            radial-gradient(ellipse 90% 390px at 105% 450px, #eddbc676, transparent 74%),
+            radial-gradient(ellipse 86% 400px at -12% 690px, #a782723c, transparent 74%),
+            linear-gradient(180deg, #574237 0, #79584a 226px, #aa8675 426px, #d6bdac 562px, #f7eee7 790px);
+    }
+    &.receipt-calendar-page {
+        --glass-surface: linear-gradient(150deg, #eef3ffb9, #e8e7f3a3 57%, #fbf7f1ae);
+        --glass-solid: #e3e7f0;
+        --glass-inset: linear-gradient(145deg, #f9faffad, #e3e8f09e);
+        --glass-edge: #f9fbffb5;
+        --glass-dock: linear-gradient(145deg, #f5f9ffdb, #e6e8ecbd);
+    }
+    .receipt-tabs-shell::after {
+        background:
+            radial-gradient(ellipse 95% 370px at 105% 310px, #9cafd3b0, transparent 76%),
+            radial-gradient(ellipse 90% 360px at -8% 490px, #c7abd5a6, transparent 76%),
+            linear-gradient(180deg, #393d45 0, #51565e 185px, #a6a7ab 335px, #e6e3e0 525px, #f2efec 760px);
+    }
+}
+.receipt-tabs-shell {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+
+    &::before, &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+    &::after { opacity: 0; transition: opacity 180ms ease-out; }
+}
+.receipt-calendar-page .receipt-tabs-shell::after { opacity: 1; }
+
+.receipt-panel {
+    position: absolute;
+    inset: 0;
+    &[inert] { pointer-events: none; }
+}
+.receipt-home .receipt-pane-content {
+    padding-top: var(--f7-safe-area-top, 0px);
+    padding-bottom: calc(86px + var(--f7-safe-area-bottom, 0px));
+    background: transparent;
+}
+.receipt-tab-enter-active, .receipt-tab-leave-active {
+    transition: opacity 160ms ease-out, transform 160ms cubic-bezier(.2,.7,.3,1);
+}
+.receipt-tab-enter-active { z-index: 1; }
+.receipt-tab-enter-from { opacity: 0; transform: translateY(6px); }
+.receipt-tab-leave-to { opacity: 0; }
+
+.receipt-home .receipt-embedded-page {
+    color: var(--receipt-ink);
+    --f7-list-strong-bg-color: var(--glass-solid);
+    --f7-card-bg-color: var(--glass-solid);
+    --f7-navbar-text-color: var(--receipt-ink);
+    --f7-navbar-link-color: var(--receipt-ink);
+
+    > .navbar {
+        position: sticky;
+        inset: var(--f7-safe-area-top, 0px) 0 auto;
+        background: var(--glass-solid);
+        border-bottom: 1px solid var(--glass-edge);
+        .navbar-bg { display: none; }
+        .navbar-inner { padding-inline: max(14px, var(--f7-safe-area-left, 0px)); }
+    }
+    .card, .list-strong.list-inset {
+        background: var(--glass-surface);
+        border: 1px solid var(--glass-edge);
+        box-shadow: inset 0 1px 1px var(--glass-highlight), var(--receipt-shadow);
+    }
+}
+@supports (backdrop-filter: blur(10px)) {
+    .receipt-home .receipt-embedded-page > .navbar {
+        background: var(--glass-dock);
+        backdrop-filter: blur(12px) saturate(125%);
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .receipt-home .receipt-embedded-page {
+        > .navbar, .card, .list-strong.list-inset {
+            background: var(--glass-solid);
+            backdrop-filter: none;
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .receipt-tabs-shell::after, .receipt-tab-enter-active, .receipt-tab-leave-active { transition: none; }
+    .receipt-tab-enter-from { transform: none; }
+}
+
+.receipt-surface {
+    box-sizing: border-box;
+    max-width: 600px;
+    margin-inline: auto;
+    padding: 19px max(14px, var(--f7-safe-area-left, 0px)) 5px;
+    font-variant-numeric: tabular-nums;
+
+    button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #236ca8; outline-offset: 2px; }
+    h1, h2, p, strong, small { margin: 0; }
+}
+.receipt-mast, .sheet-heading, .calendar-total, .receipt-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.receipt-mast {
+    color: #fffaf2; padding-inline: 6px; min-height: 52px;
+    h1 { font-size: 2em; line-height: 1.12; letter-spacing: -.045em; }
+    p { margin-top: 3px; font-size: .88em; }
+}
+.receipt-tools { display: flex; flex: 0 0 auto; gap: 9px; }
+.receipt-tools button, .receipt-tools a.link {
+    display: grid; place-items: center; height: 44px; width: 44px; box-sizing: border-box;
+    border-radius: 50%; color: #fff; background: var(--glass-top);
+    border: 1px solid var(--glass-top-edge);
+    i.icon { font-size: 20px; }
+}
+.receipt-home .receipt-tools #homepage-add-button.link {
+    background: var(--receipt-action, #29463fe8);
+    border-color: #d0e9de51;
+    .icon { width: auto; height: auto; background: none; color: #fff; }
+}
+.receipt-stage {
+    --ticket-width: clamp(142px, 42vw, 195px);
+    --ticket-height: calc(var(--ticket-width) * 1.43);
+    position: relative; display: grid; place-items: start center;
+    height: calc(var(--ticket-height) + 75px); padding-top: 21px; box-sizing: border-box;
+    touch-action: pan-y;
+}
+.receipt-stage .front-ticket:not(.blank-ticket) { cursor: grab; user-select: none; }
+.receipt-stage.is-scrubbing .front-ticket:not(.blank-ticket) { cursor: grabbing; }
+.receipt-fan { position: relative; width: var(--ticket-width); height: var(--ticket-height); isolation: isolate; }
+.receipt-stack-card.link, .front-ticket.blank-ticket.link {
+    position: absolute; inset: 0; border-radius: 23px;
+    display: grid; grid-template-rows: 63% 37%; box-sizing: border-box; height: 100%;
+    padding: 0; color: #261b18; text-align: center; white-space: normal;
+    background: linear-gradient(160deg,#fffdf9,#f8e9df);
+    border: 1px solid #fff9f3b3;
+    box-shadow: 0 5px 14px #40211836;
+}
+.receipt-stack-card.link {
+    --card-gap: clamp(51px, 18vw, 78px);
+    z-index: var(--card-order);
+    opacity: var(--card-opacity);
+    transform: translate3d(calc(var(--card-x) * var(--card-gap) + var(--card-bias)), var(--card-y), 0)
+        rotate(var(--card-rotation)) scale(var(--card-scale));
+}
+.receipt-stack-card.rear-ticket { pointer-events: none; user-select: none; }
+.receipt-stack-card .front-ticket-top, .receipt-stack-card .front-ticket-stub {
+    transform: translate3d(var(--card-detail-x), 0, 0) scale(var(--card-detail-scale));
+}
+.receipt-stack-card.rear-ticket .front-ticket-top, .receipt-stack-card.rear-ticket .front-ticket-stub {
+    filter: blur(.65px);
+}
+.receipt-stack-card .front-ticket-top strong { max-inline-size: 82%; }
+@media (prefers-reduced-motion: no-preference) {
+    .receipt-stage:not(.is-scrubbing) .receipt-stack-card {
+        transition: transform 95ms ease-out, opacity 95ms ease-out;
+    }
+}
+.front-ticket-top, .front-ticket-stub { display: flex; align-items: center; justify-content: center; flex-direction: column; min-width: 0; padding-inline: 10px; }
+.front-ticket-top {
+    padding-top: 5px;
+    strong { font-weight: 650; font-size: 1.19em; margin-top: 10px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    small { margin-top: 3px; color: #67554e; }
+}
+.ticket-emblem, .calendar-sticker, .receipt-row-badge {
+    display: grid; place-items: center; box-sizing: border-box;
+    background: var(--badge-color); color: white;
+    border: 5px solid white; border-radius: 14px;
+    box-shadow: 0 3px 7px #3f30262e, inset 0 0 0 1px #00000010;
+    i.icon { color: white !important; font-size: 1.6em; }
+    .item-img-icon { max-width: 100%; max-height: 100%; }
+}
+.ticket-emblem { width: 59px; height: 59px; }
+.front-ticket-stub {
+    position: relative; margin-inline: 11px;
+    &::before { content: ''; position: absolute; top: -1px; inset-inline: 1px; height: 2px; background: repeating-linear-gradient(to right,#9d817362 0 5px,transparent 5px 9px); }
+    b { font-size: clamp(1.25em,5.6vw,1.95em); letter-spacing: -.045em; overflow-wrap: anywhere; line-height: 1.12; }
+    small { margin-top: 5px; color: #74665d; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.front-ticket.blank-ticket { display: flex; flex-direction: column; gap: 12px; justify-content: center; align-items: center; }
+.ticket-counter { position: absolute; bottom: 0; display: flex; align-items: center; gap: 2px; font-size: .73em; color: #fffaf5;
+    button { width: 34px; height: 30px; font-size: 1.65em; } }
+.receipt-ruler {
+    display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); padding: 6px 8px 7px;
+    margin: 2px 0 13px; border-radius: 17px; border: 1px solid #ffffff40;
+    background: var(--receipt-ruler, linear-gradient(145deg, #6f3b2d80, #48251594)); box-shadow: inset 0 1px #ffffff2b;
+    button { position: relative; min-height: 42px; padding: 0; display: grid; justify-items: center; gap: 3px; color: #fff7ef; font-size: .92em; }
+    i { display: block; width: 100%; height: 15px; background: repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#ffffff5e calc(25% - 1px) 25%) center / 100% 7px no-repeat; }
+    i::after { content: ''; display: block; width: 1px; height: 11px; margin: auto; background: #fff9; }
+    .chosen i::after { width: 3px; height: 23px; transform: translateY(-9px); background: #c03532; box-shadow: 0 0 0 1px #ffffff30; border-radius: 2px; }
+    .chosen span { font-weight: 750; }
+    .marked:not(.chosen) span { text-decoration: underline; text-underline-offset: 3px; }
+}
+// Blur each backing surface once. Its rows and dates use tinted fills instead of
+// their own blur layers, so the scrolling list and drag stack stay inexpensive.
+.receipt-sheet, .glass-month, .calendar-receipts {
+    border: 1px solid var(--glass-edge); border-radius: 27px;
+    background: var(--glass-solid);
+    box-shadow: inset 0 1px 1px var(--glass-highlight), 0 8px 22px #332c2526;
+}
+.receipt-sheet { padding: 0 16px 12px; }
+.sheet-handle { margin: 6px auto 12px; width: 34px; height: 4px; border-radius: 5px; background: #8f74664f; }
+.sheet-heading, .calendar-total {
+    align-items: flex-end;
+    strong { display: block; font-size: 2em; letter-spacing: -.045em; line-height: 1.15; overflow-wrap: anywhere; }
+    small, > span { color: var(--receipt-muted); font-size: .84em; }
+    > span { flex: none; padding-bottom: 3px; }
+}
+.sheet-split {
+    display: grid; grid-template-columns: 1fr 1fr; margin: 14px 0 19px; overflow: hidden; border-radius: 14px;
+    border: 1px solid var(--glass-edge); box-shadow: inset 0 1px var(--glass-highlight);
+    > div { padding: 11px 12px; background: var(--glass-income); }
+    > div + div { text-align: end; background: var(--glass-inset); border-inline-start: 1px solid var(--receipt-seam); }
+    small, strong { display: block; }
+    small { font-size: .8em; }
+    strong { font-size: 1.13em; margin-top: 2px; overflow-wrap: anywhere; }
+}
+.calendar-total {
+    margin: 5px 0 12px; padding: 12px 13px; color: #fff;
+    border-radius: 18px; border: 1px solid var(--glass-top-edge); background: var(--glass-top);
+    box-shadow: inset 0 1px #ffffff36, 0 3px 10px #15182738;
+    small, > span { color: #f8f6f4; }
+}
+.glass-month {
+    display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: clamp(4px,1.35vw,9px);
+    padding: 12px 10px 17px;
+}
+.weekday { text-align: center; font-size: .73em; color: var(--glass-date-ink); }
+.calendar-cell {
+    position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; min-width: 0; border-radius: 12px !important;
+    background: var(--glass-inset) !important; color: var(--glass-date-ink) !important; font-size: .95em !important;
+    border: 1px solid var(--glass-edge) !important; box-shadow: inset 0 1px var(--glass-highlight), 0 2px 4px #22223612;
+    &.selected { background: var(--glass-date-selected) !important; outline: 2px solid var(--glass-date-ring); outline-offset: 1px; }
+    &.today::after { content: ''; position: absolute; bottom: -3px; width: 15px; height: 3px; border-radius: 3px; background: #ce4f40; }
+}
+.calendar-sticker { width: 88%; height: 88%; position: relative; border-width: 3px; border-color: var(--glass-sticker-edge); border-radius: 9px; font-size: .82em;
+    small { position: absolute; inset-inline-end: -3px; bottom: -3px; min-width: 12px; font-size: 9px; line-height: 13px; background: white; color: #323438; border-radius: 3px; } }
+.calendar-receipts { margin: 15px 0 0; padding: 0 12px 7px; border-radius: 22px; }
+.receipt-list-heading { margin: 10px 1px 7px; h2 { font-size: 1.05em; font-weight: 650; } a.link { min-width: 35px; min-height: 34px; color: inherit; } }
+.receipt-row.link {
+    display: grid; grid-template-columns: 41px minmax(0,1fr) minmax(62px,auto); column-gap: 8px; align-items: center;
+    color: var(--receipt-ink); text-align: start; white-space: normal; height: auto; min-height: 60px; margin-bottom: 7px;
+    padding-inline: 10px 0; border-radius: 13px; background: var(--glass-inset);
+    border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px var(--glass-highlight), var(--receipt-shadow); overflow: hidden;
+    > strong { align-self: stretch; display: grid; align-content: center; padding: 8px 10px; border-inline-start: 2px dotted var(--receipt-seam); font-size: 1.05em; max-width: 115px; overflow-wrap: anywhere; }
+}
+.receipt-row-badge { width: 37px; height: 38px; border-width: 3px; border-radius: 9px; i.icon { font-size: 18px; } }
+.receipt-row-title { min-width: 0; display: grid; gap: 3px; > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } small { color: var(--receipt-muted); font-size: .79em; } }
+.receipt-brand {
+    margin-inline-end: 8px;
+    padding-inline-end: 8px;
+    border-inline-end: 1px solid currentColor;
+    font-weight: 600;
+}
+
+.receipt-home .receipt-embedded-page .receipt-settings-shortcut.link {
+    min-width: 44px;
+    justify-content: center;
+}
+.paper-empty { padding: 15px; text-align: center; background: var(--glass-inset); border: 1px solid var(--glass-edge); border-radius: 14px; }
+.receipt-home .receipt-dock.toolbar {
+    background: none; box-shadow: none; height: calc(70px + var(--f7-safe-area-bottom, 0px)); pointer-events: none;
+    &::before, &::after { display: none; }
+    .toolbar-inner { display: flex; gap: 9px; max-width: 600px; margin-inline: auto; padding: 4px 15px 8px; box-sizing: border-box; }
+}
+.receipt-dock-tabs, .receipt-dock-search.link {
+    pointer-events: auto; box-sizing: border-box; border-radius: 100px; background: var(--glass-solid);
+    border: 1px solid var(--dock-rim, #53413532);
+    box-shadow: 0 4px 16px #21191326;
+}
+.receipt-dock-tabs {
+    display: flex; align-items: stretch; flex: 1; padding: 3px 4px; min-width: 0;
+    > button, > a.link { color: #28292d; font: inherit; padding: 4px 1px; flex: 1; min-width: 0; height: auto; cursor: pointer; border: 0; background: none; border-radius: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    i.icon { font-size: 19px; }
+    span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .69em; }
+
+}
+.receipt-dock-search.link { display: grid; place-items: center; height: 49px; min-height: 0; width: 49px; flex: 0 0 49px; padding: 0; color: #242323; align-self: center; i { font-size: 22px; } }
+@supports ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
+    .receipt-home {
+        .receipt-sheet, .glass-month, .calendar-receipts {
+            background: var(--glass-surface);
+            -webkit-backdrop-filter: blur(12px) saturate(125%);
+            backdrop-filter: blur(12px) saturate(125%);
+        }
+        .receipt-dock-tabs, .receipt-dock-search.link {
+            background: var(--dock-tint, #f9f4ebd6);
+            -webkit-backdrop-filter: blur(14px) saturate(92%);
+            backdrop-filter: blur(14px) saturate(92%);
+        }
+    }
+}
+.dark .receipt-home {
+    --glass-surface: linear-gradient(150deg, #402e28d9, #2c2424c2);
+    --glass-solid: #382d2b;
+    --glass-inset: linear-gradient(150deg, #fff4ed20, #fff4ed0d);
+    --glass-edge: #fde5d548;
+    --glass-highlight: #ffffff2c;
+    --glass-income: linear-gradient(140deg, #596e9b69, #42557948);
+    --glass-dock: linear-gradient(145deg, #302c33e0, #292629c2);
+    --glass-date-ink: #f4efef;
+    --glass-date-selected: #52698e91;
+    --glass-date-ring: #a9c4ff;
+    --glass-sticker-edge: #ffffffb0;
+    --receipt-ink: #f3ece8; --receipt-muted: #d4c8c0; --receipt-seam: #ebd5c54d;
+    background: #302821;
+    .receipt-tabs-shell::before { background: linear-gradient(180deg,#3d2e28,#6e5144 32%,#483731 60%,#302821 85%); }
+    &.receipt-calendar-page {
+        --glass-surface: linear-gradient(150deg, #333b4adb, #282e3aca);
+        --glass-solid: #303744;
+        --glass-inset: linear-gradient(145deg, #c9ddff24, #c9ddff0c);
+        --glass-edge: #d3e2ff44;
+        --glass-dock: linear-gradient(145deg, #303744e0, #252931ca);
+    }
+    .receipt-tabs-shell::after {
+        background: radial-gradient(ellipse 80% 370px at 100% 350px, #637da66b, transparent 78%),
+            linear-gradient(180deg,#2a2d35,#50545c 265px,#2c2d32 690px);
+    }
+    .receipt-dock-tabs > button, .receipt-dock-tabs > a.link, .receipt-dock-search.link { color: #f4eeeb; }
+
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .receipt-home {
+        .receipt-sheet, .glass-month, .calendar-receipts, .receipt-dock-tabs, .receipt-dock-search.link {
+            background: var(--glass-solid);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
+}
+
+/* Statistics and interaction accents are scoped to the receipt workspace. */
+.receipt-home {
+    .receipt-ring {
+        --ring-surface: var(--glass-inset);
+        --ring-track: #89859433;
+        --ring-active: var(--glass-income);
+
+        > .pie-chart {
+            display: block;
+            width: min(64%, 236px);
+            margin: 6px auto 7px;
+            overflow: visible;
+        }
+        .receipt-ring-track { stroke: var(--ring-track); }
+        .pie-chart-item { opacity: .78; cursor: pointer; transition: opacity 150ms ease; }
+        .ring-segment-selected { opacity: 1; stroke-width: 25px; }
+        .pie-chart-text-group {
+            fill: var(--receipt-ink);
+            pointer-events: none;
+        }
+        .statistics-pie-chart-total-amount-title { fill: var(--receipt-muted); font-size: 10px; }
+        .statistics-pie-chart-total-amount-value {
+            font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; transform: translateY(23px);
+        }
+        .pie-chart-toolbox-container { margin-top: 10px; padding-bottom: 12px; }
+        .pie-chart-toolbox { align-items: center; gap: 6px; }
+        .pie-chart-toolbox-button {
+            min-width: 44px; min-height: 44px; justify-content: center;
+            border: 1px solid var(--glass-edge); border-radius: 15px; background: var(--ring-surface);
+        }
+        .pie-chart-toolbox-info { min-width: 0; }
+        .pie-chart-selected-item-info { overflow-wrap: anywhere; }
+        .receipt-ring-legend {
+            display: flex; justify-content: center; flex-wrap: wrap; gap: 5px;
+            margin: 0 12px; padding-bottom: 3px;
+            > button {
+                display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 100%; flex: 0 1 auto;
+                min-height: 34px; padding: 4px 9px; border: 1px solid var(--glass-edge); border-radius: 100px;
+                color: var(--receipt-ink); background: var(--ring-surface);
+                font: inherit; font-size: .78em; cursor: pointer;
+                > i { height: 8px; width: 8px; border-radius: 50%; flex: none; }
+                > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                &[aria-pressed=true] { background: var(--ring-active); box-shadow: inset 0 0 0 1px var(--glass-highlight); }
+            }
+        }
+    }
+    :is(.receipt-dock-tabs button, .receipt-dock-search, .receipt-surface button, .receipt-tools a,
+        .receipt-list-heading a, .receipt-embedded-page .navbar a, .receipt-embedded-page button,
+        .receipt-embedded-page a.link):not(.disabled):not(:disabled):not([aria-disabled=true]):active {
+        opacity: .83;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .receipt-home .receipt-ring .pie-chart-item { transition: none; }
+}
+
+.dark .receipt-home {
+    --dock-rim: #f4e8de39;
+    --dock-tint: #262326e8;
+    --dock-lens: #f8ece221;
+    --dock-selection-ink: #fff8f1;
+}
+
+.receipt-home.receipt-calendar-page {
+    --dock-tint: #edf0f2dc;
+    --dock-lens: #22344a19;
+    --dock-selection-ink: #253646;
+}
+.dark .receipt-home.receipt-calendar-page {
+    --dock-tint: #272d38e8;
+    --dock-lens: #dce9f724;
+    --dock-selection-ink: #eef3f8;
+}
+
+/* The stationary glass samples the page once; the lightweight lens moves separately. */
+.receipt-dock-tabs {
+    position: relative;
+    isolation: isolate;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+
+    .receipt-dock-indicator {
+        position: absolute;
+        inset-block: 3px;
+        inset-inline-start: 4px;
+        width: calc((100% - 8px) / 4);
+        pointer-events: none;
+        transform: translateX(var(--dock-offset, 0%));
+        transition: transform 210ms cubic-bezier(.2,.75,.26,1);
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 100px;
+            background: var(--dock-lens, #472c201b);
+            transition: transform 180ms cubic-bezier(.2,.75,.26,1);
+        }
+    }
+    &:dir(rtl) .receipt-dock-indicator { transform: translateX(calc(0% - var(--dock-offset, 0%))); }
+    &.is-dock-dragging .receipt-dock-indicator {
+        transition: none;
+    }
+    > button { position: relative; }
+    > button.is-dock-preview { color: var(--dock-selection-ink, #3f2a20); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .receipt-dock-tabs.is-dock-dragging .receipt-dock-indicator::before { transform: scale(1.035, .98); transition-duration: 120ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .receipt-dock-tabs .receipt-dock-indicator,
+    .receipt-dock-tabs .receipt-dock-indicator::before { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .receipt-dock-tabs, .receipt-dock-search.link { box-shadow: none; }
+}
+
+/* Home palettes replace the color tokens without re-laying out the shared shell. */
+@mixin receipt-palette($canvas, $desk, $calendar, $surface, $dock, $lens, $ruler, $action) {
+    background: $canvas;
+    --glass-solid: #{$surface};
+    --glass-surface: #{color-mix(in srgb, $surface 86%, transparent)};
+    --glass-inset: #{color-mix(in srgb, $surface 67%, transparent)};
+    --glass-dock: #{$dock};
+    --dock-tint: #{$dock};
+    --dock-lens: #{$lens};
+    --receipt-ruler: #{$ruler};
+    --receipt-action: #{$action};
+    .receipt-tabs-shell::before { background: $desk; }
+    .receipt-tabs-shell::after { background: $calendar; }
+}
+
+.receipt-home[data-receipt-palette='sage'] {
+    @include receipt-palette(#e7eae0,
+        linear-gradient(180deg, #3c4e43 0, #597264 226px, #8da594 426px, #c4d0bf 562px, #e7eae0 790px),
+        linear-gradient(180deg, #36463e 0, #566c60 185px, #a4b4a8 335px, #d8dfd4 525px, #edf0e8 760px),
+        #e5ebdf, #eef2e7e6, #31473721, #273a30c2, #32564be8);
+    --dock-selection-ink: #2b3c30;
+}
+.receipt-home[data-receipt-palette='slate'] {
+    @include receipt-palette(#e5e9ee,
+        linear-gradient(180deg, #354456 0, #4b6077 226px, #8194aa 426px, #bdc9d6 562px, #e5e9ee 790px),
+        linear-gradient(180deg, #313e50 0, #516279 185px, #99a9bc 335px, #d3dce5 525px, #e9edf2 760px),
+        #e5ebf2, #ebf0f5e8, #273d591f, #273a50c2, #365575e8);
+    --dock-selection-ink: #263b52;
+}
+.dark .receipt-home[data-receipt-palette='sage'] {
+    @include receipt-palette(#212b26,
+        linear-gradient(180deg, #273830, #45584f 32%, #36463d 60%, #212b26 85%),
+        linear-gradient(180deg, #24332c, #46554e 38%, #26332b 85%),
+        #2d3a33, #27352eea, #dcebd322, #172b23d1, #365b4fe8);
+    --dock-selection-ink: #f1f6ea;
+}
+.dark .receipt-home[data-receipt-palette='slate'] {
+    @include receipt-palette(#222b37,
+        linear-gradient(180deg, #253141, #43556c 32%, #344355 60%, #222b37 85%),
+        linear-gradient(180deg, #253242, #48566b 38%, #27313d 85%),
+        #303a49, #2a3442ea, #d9e8fa23, #162536d1, #3a5675e8);
+    --dock-selection-ink: #eef5fc;
+}
+.dark .receipt-home .receipt-dock-tabs > button.is-dock-preview {
+    color: var(--dock-selection-ink, #fff8f1);
+}
+
+.receipt-stage.is-receipt-pressed .front-ticket:not(.blank-ticket) {
+    outline: 1px solid #fff8;
+    outline-offset: -3px;
+}
+.receipt-dock-tabs.is-dock-pressed .receipt-dock-indicator::before {
+    box-shadow: inset 0 0 0 1px currentColor;
+    color: #66584e4a;
+}
+.dark .receipt-dock-tabs.is-dock-pressed .receipt-dock-indicator::before { color: #fff4; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .receipt-fan { transition: scale 155ms cubic-bezier(.2,.75,.26,1); }
+    .receipt-stage.is-receipt-pressed .receipt-fan { scale: .977; transition-duration: 90ms; }
+    .receipt-stage.is-scrubbing .receipt-fan { scale: .989; }
+    .receipt-dock-tabs.is-dock-pressed:not(.is-dock-dragging) .receipt-dock-indicator::before {
+        transform: scale(.96, .95);
+        transition-duration: 90ms;
+    }
+}
+
+.glass-month { touch-action: pan-y pinch-zoom; }
+.glass-month.is-calendar-pressed {
+    .calendar-cell:not(.is-calendar-contact) { opacity: .62; }
+    .calendar-cell.is-calendar-contact {
+        z-index: 1;
+        outline: 2px solid var(--glass-date-ring);
+        outline-offset: 2px;
+        background: var(--glass-date-selected) !important;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .glass-month .calendar-cell { transition: opacity 140ms ease-out, transform 130ms ease-out; }
+    .glass-month.is-calendar-pressed .calendar-cell.is-calendar-contact { transform: translateY(-1px) scale(1.045); }
+}

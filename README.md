@@ -1,3 +1,9 @@
+# 账账 · Zhangzhang
+
+账账是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) 的自托管记账应用改版，优先优化手机上的总览、交易日历、统计和账户切换。感谢 MaysWind 和 ezBookkeeping 的贡献者；项目保留原 MIT 许可证。
+
+当前是源码预览版，不含任何账本、账号或部署密钥。原生 Android 安装包和更顺手的账单导入还在开发中。以下是上游项目的部署及使用说明。
+
 # ezBookkeeping
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/mayswind/ezbookkeeping/blob/master/LICENSE)
 [![Latest Release](https://img.shields.io/github/release/mayswind/ezbookkeeping.svg?style=flat)](https://github.com/mayswind/ezbookkeeping/releases)

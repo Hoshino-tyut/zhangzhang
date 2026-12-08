@@ -1240,7 +1240,17 @@ export const DEFAULT_MOBILE_OVERVIEW_LAYOUT: MobileOverviewLayout = {
             id: 'default-current-month-overview',
             type: OverviewWidgetType.CurrentMonthOverview,
             settings: {
-                height: 3
+                height: 2,
+                lightBackgroundColor: '174a46',
+                darkBackgroundColor: '163c38'
+            }
+        },
+        {
+            id: 'default-recent-transactions',
+            type: OverviewWidgetType.RecentTransactions,
+            settings: {
+                showTitle: true,
+                itemCount: 5
             }
         },
         {

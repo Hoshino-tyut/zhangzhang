@@ -1,6 +1,7 @@
 import { reactive } from 'vue';
 import { type I18nOptions as VueI18nOptions, useI18n as useVueI18n } from 'vue-i18n';
 import moment from 'moment-timezone';
+import { APP_DISPLAY_NAME } from '@/consts/branding.ts';
 
 import {
     type NameValue,
@@ -3017,7 +3018,15 @@ function parse(row, index) {
 
     return {
         // common functions
-        tt: t,
+        tt: ((key: string, ...args: unknown[]) => {
+            if (key === 'global.app.title') return APP_DISPLAY_NAME;
+
+            const message: string = Reflect.apply(t, undefined, [key, ...args]);
+            if (key === 'Welcome to ezBookkeeping' || key === 'Please log in with your ezBookkeeping account') {
+                return message.replaceAll('ezBookkeeping', APP_DISPLAY_NAME);
+            }
+            return message;
+        }) as typeof t,
         ti: translateIf,
         te: translateError,
         joinMultiText,

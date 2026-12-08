@@ -1,17 +1,19 @@
 <template>
-    <div class="pie-chart-container">
+    <div class="pie-chart-container" :class="{ 'receipt-ring': ring }">
         <svg class="pie-chart" :viewBox="`${-diameter} ${-diameter} ${diameter * 2} ${diameter * 2}`">
-            <circle class="pie-chart-background" cx="0" cy="0" :r="diameter"></circle>
+            <circle v-if="ring" class="receipt-ring-track" cx="0" cy="0" :r="radius" fill="none" :stroke-width="thickness" />
+            <circle v-else class="pie-chart-background" cx="0" cy="0" :r="diameter" />
 
             <template :key="idx" v-for="(item, idx) in validItems">
                 <circle class="pie-chart-item"
-                        fill="transparent"
+                        :fill="ring ? 'none' : 'transparent'"
                         cx="0" cy="0"
-                        :r="diameter / 2"
+                        :r="radius"
+                        :class="{ 'ring-segment-selected': ring && !skeleton && idx === selectedIndex }"
                         :stroke="item.color"
-                        :stroke-width="diameter"
+                        :stroke-width="thickness"
                         :stroke-dasharray="getItemStrokeDash(item)"
-                        :stroke-dashoffset="getItemDashOffset(item, validItems, itemCommonDashOffset)"
+                        :stroke-dashoffset="getItemDashOffset(item, validItems, ring ? -getRingGap(item) / 2 : itemCommonDashOffset)"
                         @click="switchSelectedIndex(idx)"
                         v-if="item.value > 0 && item.paintPercent > minPaintPercent">
                 </circle>
@@ -22,22 +24,30 @@
                     stroke="#ddd"
                     :style="{ '--pie-chart-text-background': centerTextBackground ? centerTextBackground : '#7f2020' }"
                     :r="diameter / 2.5"
-                    v-if="showCenterText"/>
+                    v-if="showCenterText && !ring"/>
 
             <circle cx="0" cy="0"
                     stroke="#ddd"
                     fill="transparent"
                     :r="diameter / 2.5"
-                    v-if="showCenterText"/>
+                    v-if="showCenterText && !ring"/>
 
-            <clipPath id="pie-chart-text-clip">
+            <clipPath :id="textClipId">
                 <rect :x="-diameter / 2.5 + 2" :y="-diameter / 2.5 + 2" :width="diameter / 1.25 - 4" :height="diameter / 1.25 -4 "/>
             </clipPath>
 
-            <g class="pie-chart-text-group" clip-path="url(#pie-chart-text-clip)" v-if="showCenterText">
+            <g class="pie-chart-text-group" :clip-path="ring ? undefined : 'url(#' + textClipId + ')'" v-if="showCenterText">
                 <slot></slot>
             </g>
         </svg>
+        <div class="receipt-ring-legend" v-if="ring && !skeleton && showSelectedItemInfo && validItems.length > 1">
+            <button type="button" v-for="(item, idx) in validItems.slice(0, 6)" :key="item.id"
+                    :aria-pressed="idx === selectedIndex" :title="item.displayName"
+                    @click="switchSelectedIndex(idx)">
+                <i :style="{ background: item.color }" aria-hidden="true"></i>
+                <span>{{ item.displayName }}</span>
+            </button>
+        </div>
         <div class="pie-chart-toolbox-container padding-horizontal" v-if="showSelectedItemInfo">
             <div class="pie-chart-toolbox">
                 <f7-link class="pie-chart-toolbox-button" :class="{ 'disabled': !!skeleton || !validItems || validItems.length <= 1 }" @click="switchSelectedItem(1)">
@@ -78,7 +88,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { type CommonPieChartDataItem, type CommonPieChartProps, usePieChartBase } from '@/components/base/PieChartBase.ts'
@@ -90,6 +100,7 @@ import type { CategoricalChartSourceDataItem } from '@/core/chart.ts';
 import { BIG_DECIMAL_ZERO, parseBigDecimal } from '@/lib/numeral.ts';
 
 interface MobilePieChartProps extends CommonPieChartProps {
+    ring?: boolean;
     showCenterText?: boolean;
     showSelectedItemInfo?: boolean;
     centerTextBackground?: ColorStyleValue;
@@ -106,7 +117,15 @@ const { selectedIndex, validItems } = usePieChartBase(props);
 
 const minPaintPercent = 0.0001; // 0.01%
 const diameter: number = 100;
-const circumference: number = diameter * Math.PI;
+const textClipId = useId();
+const radius = computed<number>(() => props.ring ? 74 : diameter / 2);
+const thickness = computed<number>(() => props.ring ? 22 : diameter);
+const circumference = computed<number>(() => radius.value * 2 * Math.PI);
+const paintedCount = computed(() => validItems.value.filter(item => item.value > 0 && item.paintPercent > minPaintPercent).length);
+
+function getRingGap(item: CommonPieChartDataItem): number {
+    return props.ring && paintedCount.value > 1 ? Math.min(5, item.paintPercent * circumference.value * 0.32) : 0;
+}
 
 const totalValidValue = computed<BigDecimal>(() => {
     let totalValidValue: BigDecimal = BIG_DECIMAL_ZERO;
@@ -132,15 +151,15 @@ const itemCommonDashOffset = computed<number>(() => {
 
         if (item.value > 0 && item.paintPercent > minPaintPercent) {
             if (i === selectedIndex.value) {
-                offset += -circumference * (1 - item.paintPercent) / 2;
+                offset += -circumference.value * (1 - item.paintPercent) / 2;
             } else {
-                offset += -circumference * (1 - item.paintPercent);
+                offset += -circumference.value * (1 - item.paintPercent);
             }
         } else {
             if (i === selectedIndex.value) {
-                offset += -circumference / 2;
+                offset += -circumference.value / 2;
             } else {
-                offset += -circumference;
+                offset += -circumference.value;
             }
         }
     }
@@ -161,8 +180,8 @@ function getColorStyle(color: ColorStyleValue, additionalFieldName?: string): Re
 }
 
 function getItemStrokeDash(item: CommonPieChartDataItem): string {
-    const length = item.paintPercent * circumference;
-    return `${length} ${circumference - length}`;
+    const length = item.paintPercent * circumference.value - getRingGap(item);
+    return `${length} ${circumference.value - length}`;
 }
 
 function getItemDashOffset(item: CommonPieChartDataItem, items: CommonPieChartDataItem[], offset?: number): number {
@@ -177,17 +196,17 @@ function getItemDashOffset(item: CommonPieChartDataItem, items: CommonPieChartDa
     }
 
     if (offset) {
-        offset += circumference / 4;
+        offset += circumference.value / 4;
     } else {
-        offset = circumference / 4;
+        offset = circumference.value / 4;
     }
 
     if (allPreviousPercent <= 0) {
         return offset;
     }
 
-    const allPreviousLength = allPreviousPercent * circumference;
-    return circumference - allPreviousLength + offset;
+    const allPreviousLength = allPreviousPercent * circumference.value;
+    return circumference.value - allPreviousLength + offset;
 }
 
 const selectedItem = computed<CommonPieChartDataItem | null>(() => {
@@ -209,6 +228,7 @@ function switchSelectedIndex(index: number): void {
 }
 
 function switchSelectedItem(offset: number): void {
+    if (validItems.value.length <= 1) return;
     let newSelectedIndex = selectedIndex.value + offset;
 
     while (newSelectedIndex < 0) {

@@ -10,6 +10,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import type { Framework7Parameters, Notification, Actions, Dialog, Popover, Popup, Sheet } from 'framework7/types';
 import { f7ready } from 'framework7-vue';
 import routes from './router/mobile.ts';
+import { APP_DISPLAY_NAME } from '@/consts/branding.ts';
 
 import { useI18n } from '@/locales/helpers.ts';
 
@@ -44,7 +45,7 @@ const tokensStore = useTokensStore();
 const exchangeRatesStore = useExchangeRatesStore();
 
 const f7params = ref<Framework7Parameters>({
-    name: 'ezBookkeeping',
+    name: APP_DISPLAY_NAME,
     theme: 'ios',
     colors: {
         primary: '#c67e48'

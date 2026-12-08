@@ -1,7 +1,7 @@
 <template>
-    <f7-page ptr @ptr:refresh="reload" @page:afterin="onPageAfterIn">
+    <component :is="embedded ? f7PageContent : f7Page" :class="{ 'receipt-pane-content receipt-embedded-page': embedded }" ptr @ptr:refresh="reload" v-on="embedded ? {} : { 'page:afterin': onPageAfterIn }">
         <f7-navbar>
-            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')"></f7-nav-left>
+            <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')" v-if="!embedded"></f7-nav-left>
             <f7-nav-title>
                 <f7-link popover-open=".chart-data-type-popover-menu" :class="{ 'disabled': loading }">
                     <span class="statistics-page-title">{{ queryChartDataTypeName }}</span>
@@ -10,6 +10,7 @@
             </f7-nav-title>
             <f7-nav-right :class="{ 'disabled': loading }">
                 <f7-link icon-f7="ellipsis" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
+                <f7-link v-if="embedded" class="receipt-settings-shortcut" href="/settings" icon-f7="gear_alt" :aria-label="tt('Settings')" />
             </f7-nav-right>
         </f7-navbar>
 
@@ -78,6 +79,7 @@
                     :show-selected-item-info="true"
                     :use-custom-color="true"
                     class="statistics-pie-chart"
+                    :ring="embedded"
                     center-text-background="#cccccc"
                     v-if="loading"
                 ></pie-chart>
@@ -91,6 +93,7 @@
                     :enable-click-item="true"
                     :default-currency="defaultCurrency"
                     class="statistics-pie-chart"
+                    :ring="embedded"
                     v-else-if="!loading"
                     @click="onClickPieChartItem"
                 >
@@ -388,11 +391,12 @@
                 <f7-actions-button bold close>{{ tt('Cancel') }}</f7-actions-button>
             </f7-actions-group>
         </f7-actions>
-    </f7-page>
+    </component>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { f7Page, f7PageContent } from 'framework7-vue';
 import type { Router } from 'framework7/types';
 
 import { useI18n } from '@/locales/helpers.ts';
@@ -431,6 +435,7 @@ import { type Framework7Dom, useI18nUIComponents } from '@/lib/ui/mobile.ts';
 
 const props = defineProps<{
     f7router: Router.Router;
+    embedded?: boolean;
 }>();
 
 const {
@@ -889,14 +894,19 @@ function onClickTrendChartItem(item: { itemId: string, dateRange: TimeRangeAndDa
     props.f7router.navigate(getTransactionItemLinkUrl(item.itemId, item.dateRange));
 }
 
-function onPageAfterIn(): void {
+function refreshIfNeeded(): void {
     if (statisticsStore.transactionStatisticsStateInvalid && !loading.value) {
         reload();
     }
 
+}
+
+function onPageAfterIn(): void {
+    refreshIfNeeded();
     routeBackOnError(props.f7router, loadingError);
 }
 
+defineExpose({ refreshIfNeeded });
 init();
 </script>
 
