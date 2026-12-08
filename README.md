@@ -2,7 +2,13 @@
 
 账账是基于 [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) 的自托管记账应用改版，优先优化手机上的总览、交易日历、统计和账户切换。感谢 MaysWind 和 ezBookkeeping 的贡献者；项目保留原 MIT 许可证。
 
-当前是源码预览版，不含任何账本、账号或部署密钥。原生 Android 安装包和更顺手的账单导入还在开发中。以下是上游项目的部署及使用说明。
+当前是预览版，不含任何账本、账号或部署密钥。
+
+- **Android**：在 [Releases](https://github.com/Hoshino-tyut/zhangzhang/releases) 下载预览 APK。应用需要连接自己部署的账账服务，不内置服务器或离线账本。正式账本请使用 HTTPS。[Android 构建及安装说明](android/README.md)
+- **手机账单导入**：从总览右上角的文件图标进入。支持微信支付 XLSX／CSV 和银行卡 OFX。选择账单后核对账户、分类及疑似重复，再确认入账。尚不支持手机端的任意银行 CSV 模板或转账批量导入，可使用原桌面导入流程。
+- 账单交给自己的账账服务器解析，不需要给 App 开启读屏、短信或通知权限。导入不会自动合并或删除已有记录。
+
+以下是上游项目的部署及使用说明。
 
 # ezBookkeeping
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/mayswind/ezbookkeeping/blob/master/LICENSE)
