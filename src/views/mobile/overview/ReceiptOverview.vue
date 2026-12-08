@@ -18,6 +18,7 @@
                         <f7-icon f7="plus" />
                     </f7-link>
                 </template>
+                <f7-link v-if="!calendar" href="/transaction/import" aria-label="账单导入" title="账单导入"><f7-icon f7="arrow_down_doc" /></f7-link>
                 <f7-link class="receipt-settings-shortcut" href="/settings" :aria-label="tt('Settings')" :title="tt('Settings')">
                     <f7-icon f7="gear_alt" aria-hidden="true" />
                 </f7-link>
