@@ -1,0 +1,382 @@
+:root {
+    font:
+        16px Roboto,
+        'Noto Sans CJK SC',
+        sans-serif;
+    color: #302e29;
+    background: #f5f1e9;
+    --paper: #fffdf8;
+    --ink: #302e29;
+    --muted: #70695e;
+    --line: #dfd9cf;
+    --green: #296554;
+    --clay: #975135;
+    color-scheme: light;
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    padding: 0 20px 100px;
+    max-width: 720px;
+    margin-inline: auto;
+}
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+button {
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    padding: 10px;
+    border-radius: 12px;
+}
+button:disabled {
+    opacity: 0.5;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--green);
+}
+header,
+.sheet-title,
+.row,
+.band,
+.actions,
+.month,
+.line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+header {
+    padding: 25px 2px 16px;
+}
+header small,
+.muted,
+small {
+    color: var(--muted);
+}
+h1 {
+    font-size: 32px;
+    letter-spacing: -1px;
+    margin: 1px 0;
+}
+h2 {
+    font-size: 20px;
+    margin: 0;
+}
+h3 {
+    font-size: 17px;
+    margin: 22px 0 12px;
+}
+p {
+    line-height: 1.55;
+}
+header button,
+.sheet-title button {
+    font-size: 23px;
+    border: 1px solid var(--line);
+    width: 44px;
+    height: 44px;
+    line-height: 20px;
+    color: var(--green);
+    background: var(--paper);
+}
+.receipt {
+    padding: 22px 20px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 5px 13px #44351b0c;
+}
+.receipt > strong {
+    display: block;
+    font-size: clamp(30px, 9vw, 48px);
+    letter-spacing: -1.5px;
+    margin: 9px 0 16px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.band {
+    border-top: 1px dashed #c6bcab;
+    padding-top: 13px;
+    align-items: flex-start;
+}
+.band > div {
+    flex: 1;
+}
+.band b,
+.row small,
+.stat small,
+.band small {
+    display: block;
+}
+.band b {
+    font-size: 16px;
+    margin-top: 3px;
+}
+.primary,
+.action {
+    background: var(--green);
+    color: white;
+    padding: 13px 18px;
+    font-weight: 600;
+}
+.action {
+    margin-top: 14px;
+    width: 100%;
+}
+.secondary {
+    border: 1px solid var(--line);
+    background: var(--paper);
+}
+.danger {
+    color: #943d30;
+}
+.in {
+    color: var(--green);
+}
+.out {
+    color: var(--clay);
+}
+.card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 3px 13px;
+}
+.row {
+    width: 100%;
+    text-align: left;
+    border-radius: 0;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+}
+.row:last-child {
+    border-bottom: 0;
+}
+.row > span:first-child {
+    min-width: 0;
+}
+.row strong,
+.row small {
+    overflow-wrap: anywhere;
+}
+.row strong {
+    font-weight: 600;
+}
+.row small {
+    font-size: 12px;
+    margin-top: 4px;
+}
+.number {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.empty,
+.sub {
+    font-size: 14px;
+    color: var(--muted);
+    padding: 4px 0;
+}
+.month {
+    margin-bottom: 12px;
+}
+.month button {
+    font-size: 20px;
+}
+.week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    padding: 7px 0;
+    gap: 2px;
+}
+.week small {
+    font-size: 12px;
+}
+.week button {
+    padding: 9px 0;
+    border-radius: 9px;
+}
+.week .selected {
+    background: var(--green);
+    color: white;
+}
+.week .has {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.stat {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+.stat:last-child {
+    border: 0;
+}
+nav {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 670px;
+    background: #fdfbf5f5;
+    box-shadow: 0 4px 18px #483b2515;
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    display: flex;
+    padding: 5px;
+}
+nav button {
+    flex: 1;
+    font-size: 14px;
+    border-radius: 20px;
+    min-height: 43px;
+}
+nav button[aria-current='page'] {
+    background: #e2e9de;
+    color: #224c43;
+    font-weight: bold;
+}
+#sheet {
+    position: fixed;
+    inset: 0;
+    background: #26251f60;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 2;
+}
+#sheet[hidden],
+[hidden] {
+    display: none !important;
+}
+.sheet-body {
+    width: 100%;
+    max-width: 700px;
+    background: var(--paper);
+    border-radius: 22px 22px 0 0;
+    padding: 18px 20px 24px;
+    max-height: 94%;
+    overflow: auto;
+}
+.sheet-title {
+    margin-bottom: 18px;
+}
+.sheet-title button {
+    border: 0;
+    background: #efece4;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+}
+.fields {
+    display: grid;
+    gap: 12px;
+}
+label {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+}
+input:not([type='checkbox']),
+select,
+textarea {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    background: white;
+    padding: 11px;
+    border-radius: 9px;
+    margin-top: 4px;
+    font-size: 16px;
+}
+.check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+.check input {
+    margin: 4px;
+}
+.actions {
+    margin-top: 14px;
+    flex-wrap: wrap;
+}
+.error {
+    color: #922f28;
+    white-space: pre-wrap;
+}
+.btn-list {
+    display: grid;
+    gap: 8px;
+}
+.btn-list button {
+    text-align: left;
+}
+.hidden-amount {
+    letter-spacing: 2px;
+}
+#notice {
+    position: fixed;
+    z-index: 4;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92%;
+    background: #303d35;
+    color: white;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 14px;
+}
+body.cool {
+    background: #edf2f0;
+}
+body.open {
+    overflow: hidden;
+}
+.receipt.ticket {
+    margin-top: 14px;
+    border-left: 4px solid #c4aa83;
+    padding: 14px 16px;
+    touch-action: pan-y;
+}
+.ticket strong {
+    font-size: 20px;
+    margin: 5px 0;
+}
+.ticket small {
+    display: block;
+}
+.ticket:focus {
+    outline-color: var(--green);
+}
+@media (max-width: 350px) {
+    body {
+        padding-left: 13px;
+        padding-right: 13px;
+    }
+    .sheet-body {
+        padding: 14px;
+    }
+    .actions > * {
+        padding: 10px;
+    }
+}
+#sheet {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}

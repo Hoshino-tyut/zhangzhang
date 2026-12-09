@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
+        />
+        <title>账账</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <header>
+            <div>
+                <small id="context">本机账本</small>
+                <h1 id="heading">账账</h1>
+            </div>
+            <button id="settings" aria-label="设置">⚙</button>
+        </header>
+        <main id="content"></main>
+        <div id="notice" role="status" aria-live="polite" hidden></div>
+        <nav aria-label="账本">
+            <button data-tab="overview">总览</button><button data-tab="calendar">日历</button
+            ><button data-tab="stats">统计</button><button data-tab="accounts">账户</button>
+        </nav>
+        <section id="sheet" role="dialog" aria-modal="true" hidden>
+            <div class="sheet-body">
+                <div class="sheet-title">
+                    <h2 id="sheet-title"></h2>
+                    <button id="close" aria-label="关闭">×</button>
+                </div>
+                <div id="form"></div>
+            </div>
+        </section>
+        <script src="ledger.js"></script>
+        <script src="app.js"></script>
+    </body>
+</html>

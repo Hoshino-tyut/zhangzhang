@@ -8,6 +8,7 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:enableOnBackInvokedCallback="false"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <activity android:name="app.zhangzhang.mobile.ServerActivity" android:exported="false" />
         <activity android:name="app.zhangzhang.mobile.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

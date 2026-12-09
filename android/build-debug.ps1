@@ -13,6 +13,7 @@ $env:JAVA_HOME = (Resolve-Path -LiteralPath $JavaHome).Path
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $androidJar = Join-Path $Platform 'android.jar'
 $aapt = Join-Path $BuildTools 'aapt2.exe'
+$apkEditor = Join-Path $BuildTools 'aapt.exe'
 $d8 = Join-Path $BuildTools 'd8.bat'
 $align = Join-Path $BuildTools 'zipalign.exe'
 $signer = Join-Path $BuildTools 'apksigner.bat'
@@ -20,7 +21,7 @@ $javac = Join-Path $env:JAVA_HOME 'bin\javac.exe'
 $jar = Join-Path $env:JAVA_HOME 'bin\jar.exe'
 $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
 $keytool = Join-Path $env:JAVA_HOME 'bin\keytool.exe'
-foreach ($tool in @($androidJar, $aapt, $d8, $align, $signer, $javac, $jar, $java, $keytool)) {
+foreach ($tool in @($androidJar, $aapt, $apkEditor, $d8, $align, $signer, $javac, $jar, $java, $keytool)) {
     if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { throw "Missing build prerequisite: $tool" }
 }
 [IO.Directory]::CreateDirectory([IO.Path]::GetFullPath($OutDir)) | Out-Null
@@ -41,14 +42,23 @@ try {
     $manifest = Join-Path $work 'AndroidManifest.xml'
     $raw = [IO.File]::ReadAllText((Join-Path $source 'AndroidManifest.xml'))
     $raw = $raw.Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.zhangzhang.mobile">')
-    $raw = $raw.Replace(('$' + '{usesCleartextTraffic}'), 'true').Replace('android:allowBackup="false"', 'android:allowBackup="false" android:debuggable="true"')
+    $raw = $raw.Replace(('$' + '{usesCleartextTraffic}'), 'true')
     [IO.File]::WriteAllText($manifest,$raw,[Text.UTF8Encoding]::new($false))
     $res = Join-Path $work 'resources.zip'
     $unsigned = Join-Path $work 'unsigned.apk'
     $aligned = Join-Path $work 'aligned.apk'
     $classesJar = Join-Path $work 'classes.jar'
     Run $aapt @('compile','--dir',(Join-Path $source 'res'),'-o',$res)
-    Run $aapt @('link','-o',$unsigned,'-I',$androidJar,'--manifest',$manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','1','--version-name','0.1.0','--rename-manifest-package','app.zhangzhang.mobile.preview',$res)
+    Run $aapt @('link','-o',$unsigned,'-I',$androidJar,'--manifest',$manifest,'--min-sdk-version','26','--target-sdk-version','35','--version-code','2','--version-name','0.2.0','--rename-manifest-package','app.zhangzhang.mobile.preview',$res)
+    # Windows aapt2 -A can encode backslashes in nested asset names, which Android cannot open.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::Open($unsigned, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        foreach ($asset in Get-ChildItem -LiteralPath (Join-Path $source 'assets') -Recurse -File) {
+            $entryName = $asset.FullName.Substring($source.Length + 1).Replace('\', '/')
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $asset.FullName, $entryName) | Out-Null
+        }
+    } finally { $archive.Dispose() }
     $javaFiles = @(Get-ChildItem -LiteralPath (Join-Path $source 'java') -Filter '*.java' -File -Recurse | ForEach-Object FullName)
     Run $javac (@('--release','8','-encoding','UTF-8','-cp',$androidJar,'-d',$classes) + $javaFiles)
     Run $jar @('cf',$classesJar,'-C',$classes,'.')
@@ -56,7 +66,7 @@ try {
     $dexFiles = @(Get-ChildItem -LiteralPath $dex -Filter '*.dex' -File | ForEach-Object Name)
     if ($dexFiles.Length -lt 1) { throw 'Build produced no DEX bytecode' }
     Push-Location $dex
-    try { Run $jar (@('uf',$unsigned) + $dexFiles) } finally { Pop-Location }
+    try { Run $apkEditor (@('add',$unsigned) + $dexFiles) } finally { Pop-Location }
     Run $align @('-f','4',$unsigned,$aligned)
     # Standard development credentials only; this certificate is not for public release signing.
     $key = Join-Path $signing 'debug.keystore'

@@ -4,7 +4,7 @@
 
 当前是预览版，不含任何账本、账号或部署密钥。
 
-- **Android**：在 [Releases](https://github.com/Hoshino-tyut/zhangzhang/releases) 下载预览 APK。应用需要连接自己部署的账账服务，不内置服务器或离线账本。正式账本请使用 HTTPS。[Android 构建及安装说明](android/README.md)
+- **Android**：0.2.0 起默认在手机上记账。首页的「记一笔」直接保存到本机 SQLite，断网也能用。需要多设备共享时，在设置中开启同步并登录自己的账账服务器。[下载预览 APK](https://github.com/Hoshino-tyut/zhangzhang/releases) · [Android 使用及构建说明](android/README.md)
 - **手机账单导入**：从总览右上角的文件图标进入。支持微信支付 XLSX／CSV 和银行卡 OFX。选择账单后核对账户、分类及疑似重复，再确认入账。尚不支持手机端的任意银行 CSV 模板或转账批量导入，可使用原桌面导入流程。
 - 账单交给自己的账账服务器解析，不需要给 App 开启读屏、短信或通知权限。导入不会自动合并或删除已有记录。
 
